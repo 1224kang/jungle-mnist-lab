@@ -44,7 +44,7 @@
 | --- | --- | --- |
 | 교재 2~3장 | 퍼셉트론, 활성화 함수, 행렬 곱, softmax 오버플로 대책 | `practice.py`에서 예제 실행 |
 | 교재 4.2절 | 교차 엔트로피, 배치용 `y[np.arange(N), t]` | `test_softmax_with_loss.py -k Forward` 통과 |
-| AI (Claude) | ReLU.forward 코드, SoftmaxWithLoss 3~4단계 코드, axis/keepdims 설명 | `pytest -k Forward` 13개 통과, `selfcheck --day 1` |
+| AI (Claude) | 이론·개념 설명 | `pytest -k Forward` 13개 통과, `selfcheck --day 1` |
 
 ### 코드 없이 답할 질문 3개
 
