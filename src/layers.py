@@ -31,10 +31,12 @@ class Affine:
             W: (input_dim, output_dim) 가중치. params dict와 공유되는 배열입니다.
             b: (output_dim,) 편향. params dict와 공유되는 배열입니다.
         """
-        self.W = W
-        self.b = b
-        self.x = None
-        self.dW = np.zeros_like(W)
+        self.W = W                      # 가중치
+        self.b = b                      # 편향
+        self.x = None                   
+        
+        # 기울기
+        self.dW = np.zeros_like(W)      
         self.db = np.zeros_like(b)
 
     def forward(self, x):
@@ -49,8 +51,10 @@ class Affine:
             x (4, 784) @ W (784, 128) -> (4, 128), 여기에 b (128,)가 각 행에 더해집니다.
         """
         # TODO 1: backward에서 다시 써야 하므로 입력 x를 self.x에 저장하세요.
+        self.x = x
         # TODO 2: x @ W + b 를 계산해 반환하세요. b는 broadcasting으로 모든 행에 더해집니다.
-        raise NotImplementedError("Affine.forward를 구현하세요.")
+        return np.dot(self.x, self.W) + self.b
+        # raise NotImplementedError("Affine.forward를 구현하세요.")
 
     def backward(self, dout):
         """
