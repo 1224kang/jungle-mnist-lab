@@ -117,36 +117,48 @@
 
 ### 오늘 직접 구현한 것
 
+- `SGD.update`: params의 모든 key에 대해 `params[key] -= lr * grads[key]`로 제자리 갱신
+- `train()` TODO 1~4: `model.forward(x_batch, train=True)` → `criterion.forward(logits, y_batch)` → `model.backward(criterion.backward())` → `optimizer.update(model.params, model.grads)`
+- `mnist_lab.ipynb` 전체 실행 (Synthetic Smoke, MNIST baseline 1회)
+- `REPORT.md` 작성
 
 ### 오늘 확인한 shape와 수식
 
 - 입력/출력 shape:
-
+  - x_batch (128, 784) → Affine1 (128, 128) → ReLU (128, 128) → logits (128, 10) → loss 스칼라
+  - 파라미터: W1 (784, 128), b1 (128,), W2 (128, 10), b2 (10,) → 총 101,770개
 - 손으로 확인한 계산:
-
+  - SGD: `W ← W − lr · ∂L/∂W` (4.4절 경사 하강법과 같은 식)
+  - 파라미터 수: 784×128 + 128 + 128×10 + 10 = 101,770
 - 반드시 성립해야 하는 조건:
-
+  - SGD는 새 배열을 만들지 않고 기존 배열을 바꿔야 함 (`-=`)
+  - 학습이 연결되면 loss가 줄고 모든 파라미터가 바뀜 (Smoke: 1.650 → 0.007)
+  - MNIST baseline: loss 0.4561 → 0.0903, 관찰 정확도 97.05%, 약 41.7초
 
 ### 막힌 지점과 해결 과정
 
-- 증상: 
-- 내가 세운 가설: 
-- 시도 1: 
-- 시도 2: 
+- 증상: 터미널에 `Run All`을 입력하니 `CommandNotFoundException`
+- 내가 세운 가설: 명령어 이름이 틀림
+- 시도 1: Run All은 VS Code 노트북 화면의 버튼이라는 것 확인
+- 시도 2: `mnist-nn` 환경에 `ipykernel`이 없어 커널 선택 불가 → `conda install -c conda-forge --override-channels ipykernel -y`, Jupyter 확장 설치
+- 해결 또는 다음 확인 항목: 커널을 `mnist-nn`으로 선택 후 모두 실행. 실행 결과는 `Ctrl + S`로 저장해야 파일에 남음
 
-- 증상: 
-- 내가 세운 가설: 
-- 시도 1: 
-- 시도 2: 
-- 해결 또는 다음 확인 항목: 
+- 증상: 노트북 `selfcheck` 셀에서 `UnicodeDecodeError: 'cp949' codec can't decode ...`
+- 내가 세운 가설: 내 구현 오류
+- 시도 1: 같은 셀의 pytest 결과는 통과, 에러는 출력을 읽는 단계에서만 발생
+- 시도 2: 터미널에서 `python tools/selfcheck.py --all` 실행 → 36 passed
+- 해결 또는 다음 확인 항목: 제공 노트북 코드가 한글 출력을 Windows 기본 인코딩(cp949)으로 읽어서 생긴 표시 문제. 구현과 무관
 
 ### 참고 기록
 
 | 출처(교재·동료·AI) | 무엇을 참고했는가 | 내 코드에서 검증한 방법 |
 | --- | --- | --- |
+| 교재 6.1절 | SGD 식과 클래스, optimizer 분리 이유, SGD의 단점(지그재그) | `test_sgd.py` 4개 통과 |
+| 교재 4.5절·5.7절 | 학습 루프 구조 (미니배치 → 기울기 → 갱신 → 기록) | `test_training_smoke.py` 6개 통과 |
+| AI (Claude) | 개념 설명, 노트북 실행 환경 설정, 에러 해석, REPORT·로그 초안 | 전체 테스트 36개, `selfcheck --all`, 노트북 실행 결과 |
 
 ### 코드 없이 답할 질문 3개
 
-1. 
-2. 
-3. 
+1. SGD가 파라미터 배열을 제자리에서 갱신해야 하는 이유: Affine 레이어가 params dict와 같은 배열 객체를 공유한다. 새 배열을 만들어 대입하면 레이어는 예전 배열을 계속 써서 출력이 바뀌지 않고 학습이 되지 않는다.
+2. Forward, Loss, Backward, Update 순서인 이유: loss는 forward의 logits가 필요하고, backward는 forward 때 저장한 값과 loss의 gradient가 필요하며, update는 backward가 만든 grads가 필요하다. 앞 단계의 결과가 다음 단계의 입력이다.
+3. loss 감소가 일반화 성능까지 보장하지 않는 이유: 학습 loss는 훈련 데이터에 대한 값이다. 훈련 데이터에만 맞춰지면(과적합) 처음 보는 시험 데이터에서는 틀릴 수 있다. 그래서 시험 데이터 정확도를 따로 확인해야 한다.
