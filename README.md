@@ -109,9 +109,6 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 
 **실험** · [experiments/gradient_check_eps.py](experiments/gradient_check_eps.py)
 
-![하한 방식별 상대 오차](docs/images/ts_gradcheck_positions.png)
-
-같은 입력에서 하한 방식만 바꿨더니, `+1e-7`은 24곳 중 22곳이 허용 오차를 넘었고 `clip`은 모두 `1e-9` 아래였습니다.
 
 ![정답 확률과 어긋남](docs/images/ts_gradcheck_samples.png)
 
