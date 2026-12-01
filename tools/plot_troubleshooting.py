@@ -1,12 +1,13 @@
 """README 3절(트러블슈팅 및 관련 실험)의 그림을 다시 만든다.
 
 프로젝트 루트에서 실행: python tools/plot_troubleshooting.py
-(macOS의 AppleGothic 글꼴을 사용한다.)
+(macOS의 Apple SD Gothic Neo 글꼴을 사용한다.)
 
 만드는 그림
   docs/images/ts_gradcheck_positions.png  3.1 하한 방식별, 검사한 위치마다의 상대 오차
   docs/images/ts_gradcheck_samples.png    3.1 샘플별 정답 확률 p와 어긋남 1e-7/p
   docs/images/ts_relu_dout.png            3.2 backward 호출 뒤 dout 배열
+  docs/images/ts_numgrad_index.png        3.3 W[idx]와 nditer가 고르는 칸 비교
 """
 import sys
 
@@ -25,8 +26,8 @@ from activations import ReLU
 from losses import SoftmaxWithLoss
 from network import TwoLayerNet
 
-fm.fontManager.addfont("/System/Library/Fonts/Supplemental/AppleGothic.ttf")
-plt.rcParams.update({"font.family": "AppleGothic", "axes.unicode_minus": False, "mathtext.fontset": "dejavusans"})
+fm.fontManager.addfont("/System/Library/Fonts/AppleSDGothicNeo.ttc")  # AppleGothic은 [ ]가 〔 〕처럼 보임
+plt.rcParams.update({"font.family": "Apple SD Gothic Neo", "axes.unicode_minus": False, "mathtext.fontset": "dejavusans"})
 
 INK, MUTED, GRID, EDGE = "#0f172a", "#64748b", "#e2e8f0", "#cbd5e1"
 BLUE, ORANGE, GRAY, RED = "#2563eb", "#ea580c", "#94a3b8", "#dc2626"
@@ -185,3 +186,59 @@ ax.axis("off")
 ax.set_title("relu.backward(dout) 호출 뒤, 넘겨준 dout 배열", loc="left", fontsize=13, color=INK)
 fig.tight_layout()
 save(fig, "ts_relu_dout.png")
+
+
+# ───────────────────────── 3.3 수치 미분 IndexError ─────────────────────────
+W = np.arange(6, dtype=float).reshape(2, 3)
+picked = []
+for idx in range(W.size):
+    try:
+        picked.append(W[idx])
+    except IndexError as e:
+        print(f"[3.3] idx={idx}: IndexError: {e}")
+        break
+it = np.nditer(W, flags=["multi_index"])
+order = [it.multi_index for _ in it]
+print("[3.3] W[idx]:", [list(r) for r in picked], " nditer 순서:", order)
+
+fig, (axl, axr) = plt.subplots(1, 2, figsize=(11, 3.9))
+CW, CH, GAP = 1.0, 0.8, 0.1
+
+
+def cell(ax, c, r, text, face, edge, lw=1.2, color=INK, ls="-", size=14):
+    x0, y0 = c * (CW + GAP), -r * (CH + GAP)
+    ax.add_patch(Rectangle((x0, y0), CW, CH, facecolor=face, edgecolor=edge, lw=lw, ls=ls))
+    ax.text(x0 + CW / 2, y0 + CH / 2, text, ha="center", va="center", fontsize=size, color=color)
+
+
+# 왼쪽: 번호 하나로 고르면 행 전체
+for r in range(3):
+    for c in range(3):
+        if r < 2:
+            cell(axl, c, r, f"{W[r, c]:g}", "#fff7ed", ORANGE, lw=1.6)
+        else:
+            cell(axl, c, r, "", "white", RED, lw=1.6, ls="--")
+for r, (label, color) in enumerate([("idx = 0 → W[0] = 첫 번째 행 전체", INK),
+                                     ("idx = 1 → W[1] = 두 번째 행 전체", INK),
+                                     ("idx = 2 → W[2] 없음 → IndexError", RED)]):
+    axl.text(3 * (CW + GAP) + 0.15, -r * (CH + GAP) + CH / 2, label, va="center", fontsize=11.5, color=color)
+axl.set_title("1차원용 코드: W[idx]  (번호 하나 → 행)", loc="left", fontsize=13, color=INK)
+axl.set_xlim(-0.1, 7.4)
+axl.set_ylim(-2 * (CH + GAP) - 0.1, CH + 0.1)
+axl.axis("off")
+
+# 오른쪽: (행, 열)로 고르면 칸 하나씩
+for k, (r, c) in enumerate(order):
+    cell(axr, c, r, "", "#eff6ff", BLUE, lw=1.6)
+    x0, y0 = c * (CW + GAP), -r * (CH + GAP)
+    axr.text(x0 + CW / 2, y0 + CH * 0.62, f"{k + 1}번째", ha="center", va="center", fontsize=12, color=BLUE, fontweight="bold")
+    axr.text(x0 + CW / 2, y0 + CH * 0.28, f"({r}, {c})", ha="center", va="center", fontsize=11, color=MUTED)
+axr.text(3 * (CW + GAP) + 0.15, CH / 2, "6칸을 하나씩\n순서대로 바꿔 봄", va="center", fontsize=11.5, color=INK)
+axr.set_title("고친 코드: np.nditer의 multi_index  (행, 열 → 칸)", loc="left", fontsize=13, color=INK)
+axr.set_xlim(-0.1, 5.6)
+axr.set_ylim(-2 * (CH + GAP) - 0.1, CH + 0.1)
+axr.axis("off")
+
+fig.suptitle("W의 shape이 (2, 3)일 때, 수치 미분이 바꿔 보는 위치", x=0.01, ha="left", fontsize=14, color=INK)
+fig.tight_layout()
+save(fig, "ts_numgrad_index.png")
