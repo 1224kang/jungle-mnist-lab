@@ -46,7 +46,7 @@ class SGD:
         # TODO: params의 모든 key에 대해 gradient 반대 방향으로 제자리 갱신하세요.
         for key in params:
             params[key] -= self.lr * grads[key]
-        
+
 
 class Adam:
     """
