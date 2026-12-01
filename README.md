@@ -25,25 +25,39 @@ python tools/selfcheck.py --all
 ### 파일 구조
 
 ```text
-src/
-├── layers.py        Affine (직접 구현), BatchNorm·Dropout (제공)
-├── activations.py   ReLU (직접 구현)
-├── losses.py        SoftmaxWithLoss (직접 구현)
-├── optimizers.py    SGD (직접 구현), Adam (제공)
-├── training.py      train() 학습 루프 (직접 구현), 미니배치·gradient check·평가 (제공)
-├── network.py       TwoLayerNet (제공)
-└── data.py          MNIST 로더 (제공)
-tests/               단위 테스트, gradient check, 학습 Smoke
-tools/selfcheck.py   Day별 테스트와 확인 질문
+mnist-lab-v2/
+├── README.md                  프로젝트 소개와 발표 자료 (이 문서)
+├── REPORT.md                  구현 판단, 검증 결과, 오류 해결, AI 사용 기록, 회고
+├── LEARNING_LOG_minseo.md     강민서의 Day 1~3 학습 로그
+├── LEARNING_LOG_GEONHUI.md    김건희의 Day 1~3 학습 로그
+├── mnist_lab.ipynb            Day별 단계 실행 결과 (노트북)
+│
+├── src/
+│   ├── layers.py              Affine (직접 구현), BatchNorm·Dropout (제공)
+│   ├── activations.py         ReLU (직접 구현)
+│   ├── losses.py              SoftmaxWithLoss (직접 구현)
+│   ├── optimizers.py          SGD (직접 구현), Adam (제공)
+│   ├── training.py            train() 학습 루프 (직접 구현), 미니배치·gradient check·평가 (제공)
+│   ├── network.py             TwoLayerNet (제공)
+│   └── data.py                MNIST 로더 (제공)
+├── tests/                     단위 테스트, gradient check, 학습 Smoke
+├── tools/
+│   ├── selfcheck.py           Day별 테스트와 확인 질문
+│   └── plot_results.py        README 2.2 그래프 다시 만들기
+├── experiments/
+│   ├── gradient_check_eps.py  README 3.1 관련 실험 (log 하한 방식 비교)
+│   └── relu_inplace.py        README 3.2 관련 실험 (ReLU dout 제자리 수정 vs copy)
+│
+├── docs/images/
+│   ├── training_flow.png      README 1.1 학습 흐름 그림
+│   ├── training_flow.svg      위 그림의 원본 (수정용)
+│   ├── training_loss.png      README 2.2 epoch별 학습 loss 그래프
+│   └── predictions.png        README 2.2 학습 전후 예측 그림
+├── data/                      MNIST 데이터 저장 위치 (mnist.npz는 commit하지 않음)
+├── download_mnist.py          MNIST 내려받기
+├── requirements.txt           필요한 패키지 목록
+└── step_function.py           교재 3장 연습 코드 (계단 함수, sigmoid, 3층 신경망 순전파)
 ```
-
-
-| 문서 | 내용 |
-| --- | --- |
-| [REPORT.md](REPORT.md) | 구현 판단, 검증 결과, 오류 해결, AI 사용 기록, 회고 (전체 기록) |
-| [LEARNING_LOG_minseo.md](LEARNING_LOG_minseo.md) | 강민서의 Day 1~3 학습 로그 |
-| [LEARNING_LOG_GEONHUI.md](LEARNING_LOG_GEONHUI.md) | 김건희의 Day 1~3 학습 로그 |
-| [mnist_lab.ipynb](mnist_lab.ipynb) | 단계별 실행 결과 |
 
 ---
 
@@ -73,21 +87,9 @@ tools/selfcheck.py   Day별 테스트와 확인 질문
 | SGD | — | `params[key] -= lr * grads[key]` | `src/optimizers.py` |
 | 학습 루프 | Forward → Loss → Backward → Update 연결 | | `src/training.py` |
 
-### 1.3 구현 범위와 진행
-
-| Day | 주제 | 직접 구현한 것 | 주요 검증 |
-| ---: | --- | --- | --- |
-| 1 | Forward, logits, loss | `Affine.forward`, `ReLU.forward`, `SoftmaxWithLoss.forward` | 작은 배열 값, shape, 초기 loss |
-| 2 | Backward와 chain rule | `SoftmaxWithLoss.backward`, `ReLU.backward`, `Affine.backward` | backward 실제 값, gradient check |
-| 3 | SGD와 end-to-end 학습 | `SGD.update`, `train()`의 네 단계 연결 | Synthetic Smoke, 전체 테스트, MNIST baseline 1회 |
-
-`TwoLayerNet`, 데이터 처리, 미니배치, Adam, BatchNorm, Dropout, gradient check, 평가 코드는 과제에서 제공되었습니다.
-
 ---
 
 ## 2. 성능 및 결과
-
-**과제 완료 기준 5가지를 모두 충족했고, MNIST 테스트 정확도는 97.05%입니다.**
 
 ### 2.1 완료 기준
 
@@ -110,11 +112,17 @@ tools/selfcheck.py   Day별 테스트와 확인 질문
 | 테스트 정확도 | **97.05%** |
 | 실행 시간 | 약 2.1초 (macOS) / 약 41.7초 (Windows) |
 
+![epoch별 평균 학습 loss: 0.4561에서 0.0903으로 감소](docs/images/training_loss.png)
+
+loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마다 조금씩 줄어 10 epoch에 0.0903이 되었습니다.
+
 | | 테스트 이미지 10장 예측 |
 | --- | --- |
 | 정답 | `[7 2 1 0 4 1 4 9 5 9]` |
 | 학습 전 | `[3 2 2 3 2 2 2 2 1 0]` |
 | 학습 후 | `[7 2 1 0 4 1 4 9 6 9]` → 10장 중 9장 정답 (5를 6으로 1장 틀림) |
+
+![테스트 이미지 10장의 학습 전후 예측](docs/images/predictions.png)
 
 자세한 검증 조건은 [REPORT.md](REPORT.md) 3·4절에 있습니다.
 
@@ -128,35 +136,41 @@ tools/selfcheck.py   Day별 테스트와 확인 질문
 
 | 단계 | 내용 |
 | --- | --- |
-| 증상 | gradient check 최대 상대 오차 `3.21e-05`, 허용 오차 `1e-6` 초과 |
+| 증상 | gradient check 최대 상대 오차 `3.21e-05` (`W2[8, 0]`), 허용 오차 `1e-6` 초과 |
 | 가설 | `SoftmaxWithLoss`의 순전파 손실식과 역전파 공식이 서로 맞지 않는다. |
-| 확인 | 실패한 입력 `(8, 784)`에서 정답 확률 `p` 하나를 기준으로 두 식을 비교 |
-| 원인 | 순전파는 `-log(p + 1e-7)`을 계산했는데, 역전파는 `-log(p)`의 미분을 사용했다. |
-| 해결 | `np.clip(p, 1e-7, 1.0)`의 반환값을 `log`에 넣도록 수정 |
-| 결과 | 최대 상대 오차 `0.00e+00`, gradient check 통과 |
+| 확인 | 실패한 입력 `(8, 784)`에서 정답 확률 `p` 하나를 기준으로, 순전파 손실식의 미분과 역전파 공식을 비교 |
+| 원인 | 역전파 `(p − 정답 one-hot) / B`는 손실이 `−log(p)`라고 가정하고 미분한 식이다(중간의 `−1/p`가 softmax 미분과 약분됨). 그런데 순전파는 `−log(p + 1e-7)`을 계산해, 정확한 미분은 `(p − 정답 one-hot) × p / (p + 1e-7)`이 된다. 이 `p / (p + 1e-7)`만큼 두 값이 어긋났다. |
+| 해결 | `np.clip(p, 1e-7, 1.0)`의 반환값을 `log`에 넣도록 수정. `clip`은 `p ≥ 1e-7`이면 값을 바꾸지 않으므로 순전파가 정확히 `−log(p)`가 되고, `p`가 0일 때만 하한을 걸어 `log(0)`을 막는다. |
+| 결과 | gradient check 통과, 최대 상대 오차 `0.00e+00`. 검사한 모든 위치에서 두 값의 차이가 `1e-8` 이하라는 뜻이다(gradient check는 차이가 `atol = 1e-8` 이하면 오차를 0으로 계산). |
 
-**관련 실험** (예정)
+**관련 실험** ([experiments/gradient_check_eps.py](experiments/gradient_check_eps.py))
 
 | 실험 목적 | 실행 조건 | 결과 | 해석 |
 | --- | --- | --- | --- |
-| | | | |
+| 하한 방식만 바꿨을 때 gradient check 결과 비교 | 같은 입력(`(8, 784)`, 정규분포, hidden 16)으로 `log(p + 1e-7)`과 `log(clip(p, 1e-7, 1))`을 각각 검사 | `+1e-7`: 실패, `3.21e-05`<br>`clip`: 통과, `0.00e+00` | 역전파는 그대로 두고 순전파의 하한 방식만 바꿔도 결과가 갈린다. 원인은 순전파 쪽이었다. |
+| 어떤 샘플에서 어긋남이 큰가 | 같은 입력의 샘플 8개에서 정답 확률 `p`와 어긋남 비율 `1 − p / (p + 1e-7)` 계산 | `p = 0.0029` → `3.5e-05`<br>`p = 0.0032` → `3.2e-05`<br>`p = 0.0941` → `1.1e-06` | 어긋남은 약 `1e-7 / p`라서 정답 확률이 작은 샘플일수록 커진다. 학습 전 모델이라 `p`가 0.003 정도인 샘플이 있었고, 여기서 허용 오차 `1e-6`을 넘었다. |
+| 하한이 아예 없으면 어떻게 되는가 | logits `[800, 0]`, 정답이 두 번째 클래스 | `p = 0.0` → `−log(p) = inf`<br>`clip` 사용 시 `16.1181` | `exp(−800)`은 float64에서 0이 되어 손실이 `inf`가 된다. 그래서 하한은 필요하고, 그 방법으로 평소 값을 바꾸지 않는 `clip`이 맞다. |
 
-### 3.2 ReLU backward: `dout`을 제자리에서 고칠까, 복사할까
+### 3.2 ReLU backward: 넘겨받은 `dout`을 직접 고친 문제
+
+테스트와 학습 결과에는 문제가 드러나지 않았지만, 두 사람의 PR(#72, #73)을 비교하다가 발견한 잠재적인 버그입니다.
 
 | 단계 | 내용 |
 | --- | --- |
-| 증상 | 두 사람의 PR(#72, #73)을 비교하니 테스트는 둘 다 통과하는데 `ReLU.backward` 구현이 달랐다. |
-| 가설 | 반환값이 같아도, 넘겨받은 `dout`을 직접 고치면 호출한 쪽의 배열이 바뀐다. |
-| 확인 | `dout = [3, 5, -2]`, mask `[True, False, True]`로 두 방식의 호출 전후 값을 비교 |
-| 원인 | 제자리 수정 방식(`dout[mask] = 0; dx = dout`)은 `dx`와 `dout`이 같은 배열이라, 호출 뒤 `dout`도 `[0, 5, 0]`으로 바뀐다. |
-| 해결 | `dx = dout.copy()`를 고쳐서 반환하는 방식(PR #73)으로 통일 |
-| 결과 | 호출 뒤 `dout`은 `[3, 5, -2]` 그대로, 전체 테스트 36개 통과, MNIST 결과 동일 |
+| 내 코드 (PR #72) | `dout[self.mask] = 0` 후 `dx = dout`을 반환 |
+| 문제점 | `dx = dout`은 배열을 복사하지 않고 같은 배열에 이름을 하나 더 붙일 뿐이다. 그래서 `backward`가 **호출한 쪽이 가진 `dout`까지 바꿔 버린다.** `dout = [3, 5, -2]`, mask `[True, False, True]`이면 반환값은 `[0, 5, 0]`이고, 호출 뒤 `dout`도 `[0, 5, 0]`이 된다. |
+| 언제 틀린 값이 되나 | 같은 `dout`을 `backward` 뒤에 다시 쓰는 경우. 예를 들어 하나의 출력이 두 갈래로 쓰이는 구조(`y = relu(x) + x`)에서는 같은 `dout`이 두 갈래로 흘러가야 하는데, ReLU가 먼저 `dout`을 고쳐서 다른 갈래가 틀린 gradient를 받는다. |
+| 테스트가 통과한 이유 | 지금 `TwoLayerNet`에서 ReLU가 받는 `dout`은 바로 뒤 `Affine.backward`가 `np.dot`으로 새로 만든 배열이고, 이 배열을 다시 쓰는 곳이 없다. 그래서 지금 구조에서는 결과가 같다. |
+| 해결 (PR #73 방식) | `dx = dout.copy()`를 만들고 복사본의 mask 위치를 0으로 바꿔 반환. `ReLU.forward`의 "입력 배열을 직접 수정하지 말 것"과 같은 원칙을 backward에도 적용했다. |
+| 결과 | 호출 뒤 `dout`은 `[3, 5, -2]` 그대로. 전체 테스트 36개 통과, MNIST 결과(97.05%) 동일 |
 
-**관련 실험** (예정)
+**관련 실험** ([experiments/relu_inplace.py](experiments/relu_inplace.py))
 
 | 실험 목적 | 실행 조건 | 결과 | 해석 |
 | --- | --- | --- | --- |
-| | | | |
+| 호출한 쪽의 `dout`이 바뀌는가 | `x = [-1, 2, -3]`로 forward 후 `dout = [3, 5, -2]`로 backward | 제자리 수정: 호출 뒤 `dout = [0, 5, 0]`, `dx is dout` → `True`<br>copy: 호출 뒤 `dout = [3, 5, -2]`, `False` | 제자리 수정 방식은 반환값과 입력이 같은 배열이다. |
+| 같은 `dout`이 두 갈래로 흐르면 dx가 맞는가 | `y = relu(x) + x`, `x = [-1, 2, -3]`, `dout = [1, 1, 1]`, `dx = relu.backward(dout) + dout` | 정답: `[1, 2, 1]`<br>제자리 수정: `[0, 2, 0]` ✗<br>copy: `[1, 2, 1]` ✓ | ReLU가 `dout`을 먼저 0으로 바꿔서, 그대로 더해지는 `x` 갈래의 gradient가 사라졌다. |
+| 지금 모델에서도 결과가 달라지는가 | MNIST baseline (hidden 128, SGD 0.1, batch 128, 10 epochs)을 두 방식으로 각각 학습 | 두 방식 모두 loss `0.4561 → 0.0903`, 정확도 97.05% | 지금 구조에서는 `dout`을 다시 쓰지 않아 결과가 같다. 그래서 테스트로는 잡히지 않았다. |
 
 ### 3.3 softmax max-shift: overflow는 어느 쪽에서 생기나
 
