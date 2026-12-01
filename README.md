@@ -90,6 +90,8 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 | --- | --- | --- |
 | 최대 상대 오차 `3.21e-05`, 허용 오차 `1e-6` 초과 | log(0)을 막으려고 순전파에서 확률에 `1e-7`을 더해 `−log(p + 1e-7)`이 됨. 역전파는 `−log(p)`를 미분한 식이라 서로 어긋남 | 순전파를 역전파와 같은 `−log(p)`로 맞춤. log(0) 방지는 `+1e-7` 대신 `np.clip(p, 1e-7, 1)`로 함 |
 
+<br/>
+
 **하한을 두는 건 같은데, 왜 `+1e-7`이 아니라 `np.clip`인가**
 
 `np.clip`은 값을 정해진 범위 안으로 잘라 주는 함수입니다. `np.clip(p, 1e-7, 1)`은 `p`가 `1e-7`보다 작을 때만 `1e-7`로 올리고, 범위 안에 있는 값은 그대로 둡니다.
@@ -100,6 +102,8 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 | 0.003 | 0.0030001 ← **바뀜** | 0.003 ← **그대로** |
 
 두 방식 모두 log(0)은 막지만, `+1e-7`은 모든 확률을 조금씩 바꿉니다. `clip`은 평소 확률을 바꾸지 않아서 순전파가 역전파와 같은 `−log(p)`가 됩니다.
+
+<br/>
 
 **실험** · [experiments/gradient_check_eps.py](experiments/gradient_check_eps.py)
 
@@ -179,22 +183,8 @@ def backward(self, dout):
 </tr>
 </table>
 
-<sub><code>dout = [3, 5, -2]</code>, <code>mask = [True, False, True]</code>일 때</sub>
-
-**실험** · [experiments/relu_inplace.py](experiments/relu_inplace.py)
-
-![backward 호출 뒤 dout 배열](docs/images/ts_relu_dout.png)
-
-같은 `dout`을 다시 쓰는 구조 `y = relu(x) + x`에서 확인했습니다. 역전파는 `dx = relu.backward(dout) + dout`이고, 정답은 `[1, 2, 1]`입니다 (`x = [-1, 2, -3]`, `dout = [1, 1, 1]`).
-
-| 단계 | 제자리 수정 방식 | copy 방식 |
-| --- | --- | --- |
-| ① `relu.backward(dout)` 반환값 | `[0, 1, 0]` | `[0, 1, 0]` |
-| ① 직후 `dout` 값 | `[0, 1, 0]` ← **바뀜** | `[1, 1, 1]` ← 그대로 |
-| ② `+ dout`에서 읽은 값 | `[0, 1, 0]` | `[1, 1, 1]` |
-| 결과 dx | `[0, 2, 0]` ✗ | `[1, 2, 1]` ✓ |
-
-지금 `TwoLayerNet`은 `dout`을 다시 쓰지 않아서 두 방식 모두 loss `0.4561 → 0.0903`, 정확도 97.05%로 같았고, 그래서 테스트로는 잡히지 않았습니다.
+- 제자리 수정은 배열 복사 비용을 피할 수 있고, 복사 방식은 호출자가 받은 gradient를 나중에 다시 읽어도 원래 값을 쓸 수 있습니다.
+- 지금 `TwoLayerNet`은 `dout`을 다시 쓰지 않아서 두 방식 모두 loss `0.4561 → 0.0903`, 정확도 97.05%로 같았고, 그래서 테스트로는 잡히지 않았습니다.
 
 <details>
 <summary>단계별 자세한 기록</summary>
