@@ -4,6 +4,11 @@
 
 딥러닝 프레임워크 없이 NumPy만으로 2층 신경망의 forward·backward를 직접 구현하고, MNIST 손글씨 숫자를 학습시킨 과제입니다.
 
+
+
+<br/>
+
+
 ## 1. 목표
 
 **과제 목표:  정확도 경쟁이 아닌, 신경망 한 번의 학습을 코드·수식·배열 shape으로 설명하는 것**
@@ -20,6 +25,8 @@
 - Backward는 Forward 때 저장한 값(Affine의 `x`, ReLU의 `mask`, Softmax의 확률)이 있어야 시작할 수 있습니다.
 - Update는 Backward가 채운 `grads`를 사용합니다.
 
+<br/>
+
 ### 1.2 레이어별 수식과 코드
 
 | 레이어 | Forward | Backward | 파일 |
@@ -29,6 +36,8 @@
 | SoftmaxWithLoss | 행별 max를 뺀 softmax → `−mean(log(clip(p_정답, 1e-7, 1)))` | `(확률 − 정답 one-hot) / B` | `src/losses.py` |
 | SGD | — | `params[key] -= lr * grads[key]` | `src/optimizers.py` |
 | 학습 루프 | Forward → Loss → Backward → Update 연결 | | `src/training.py` |
+
+<br/>
 
 ---
 
@@ -71,6 +80,8 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 
 ---
 
+<br/>
+
 ## 3. 트러블슈팅 및 관련 실험
 
 ### 3.1 gradient check가 `3.21e-05`로 실패
@@ -105,6 +116,8 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 
 </details>
 
+<br/>
+
 ### 3.2 ReLU backward가 넘겨받은 `dout`을 직접 고침
 
 테스트는 통과했지만, 두 PR(#72, #73)을 비교하다가 발견한 잠재적인 버그입니다.
@@ -135,6 +148,8 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 
 </details>
 
+<br/>
+
 ### 3.3 수치 미분이 2차원 가중치에서 `IndexError`
 
 교재 4.4.2절 `simpleNet` 예제를 따라 치며 공부하던 중 생긴 오류입니다.
@@ -145,64 +160,20 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 
 ---
 
-## 4. AI 활용
+<br/>
 
-**AI는 개념 설명과 오류 해석에 사용했고, 받은 설명은 테스트와 gradient check로 직접 검증했습니다.**
-
-- 사용한 곳: 수식과 shape 설명, NumPy API 확인(`np.clip`, 제자리 갱신), 오류 메시지 해석
-- 검증 방법: 작은 배열 계산, 단위 테스트, gradient check
-- 항목별 기록은 [REPORT.md](REPORT.md) 6절에 있습니다.
-
----
-
-## 5. 코드 없이 답하기
-
-**과제 완료 기준인 "핵심 계산을 코드 없이 설명하기"에 대한 답입니다.**
-
-<details>
-<summary>Affine.forward에서 입력 x를 저장하는 이유는?</summary>
-
-backward에서 `dW = xᵀ @ dout`을 계산하려면 forward 때의 `x`가 필요하기 때문입니다.
-</details>
-
-<details>
-<summary>모든 logits가 같을 때 loss가 ln(10)인 이유는?</summary>
-
-10개 클래스의 확률이 모두 1/10이 되어, 손실이 −log(0.1) = ln(10) ≈ 2.3026이 됩니다.
-</details>
-
-<details>
-<summary>db를 batch 방향으로 합산하는 이유는?</summary>
-
-같은 `b`가 batch의 모든 샘플에 더해졌기 때문입니다. 각 샘플에서 온 gradient를 합쳐야 `b` 하나에 대한 gradient가 됩니다.
-</details>
-
-<details>
-<summary>ReLU backward에서 gradient가 0이 되는 위치는?</summary>
-
-forward 때 입력이 0 이하였던 위치입니다. 그 칸은 출력이 0으로 고정되어 입력을 조금 바꿔도 결과가 변하지 않으므로 국소 미분이 0입니다.
-</details>
-
-<details>
-<summary>SGD가 파라미터를 제자리에서 갱신해야 하는 이유는?</summary>
-
-Affine 레이어가 `params` dict와 같은 배열 객체를 공유하기 때문입니다. 새 배열을 만들어 대입하면 레이어는 예전 배열을 계속 써서 학습이 되지 않습니다.
-</details>
-
----
-
-## 6. 회고
+## 4. 협업방식 및 회고
 
 **각자 구현한 뒤 서로의 PR을 비교해서, 더 나은 쪽을 골라 하나로 합쳤습니다.**
 
-### 6.1 팀 진행 방식
+### 4.1 팀 진행 방식
 
 1. Day별로 교재 해당 장을 먼저 읽고 각자 구현
 2. 단위 테스트, gradient check, `selfcheck`로 각자 검증
 3. 팀원들의 PR을 비교해 장점을 골라 하나의 PR로 합침
 
 
-### 6.2 개인 회고
+### 4.2 개인 회고
 
 | 팀원 | 설명할 수 있게 된 것 | 아직 어려운 것 | 다시 한다면 |
 | --- | --- | --- | --- |
@@ -213,6 +184,7 @@ Affine 레이어가 `params` dict와 같은 배열 객체를 공유하기 때문
 전문은 [REPORT.md](REPORT.md) 7절에 있습니다.
 
 ---
+## 부록
 
 ### 실행 방법
 
