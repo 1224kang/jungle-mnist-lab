@@ -4,12 +4,7 @@
 
 딥러닝 프레임워크 없이 NumPy만으로 2층 신경망의 forward·backward를 직접 구현하고, MNIST 손글씨 숫자를 학습시킨 과제입니다.
 
-| 문서 | 내용 |
-| --- | --- |
-| [REPORT.md](REPORT.md) | 구현 판단, 검증 결과, 오류 해결, AI 사용 기록, 회고 (전체 기록) |
-| [LEARNING_LOG_minseo.md](LEARNING_LOG_minseo.md) | 강민서의 Day 1~3 학습 로그 |
-| [LEARNING_LOG_GEONHUI.md](LEARNING_LOG_GEONHUI.md) | 김건희의 Day 1~3 학습 로그 |
-| [mnist_lab.ipynb](mnist_lab.ipynb) | 단계별 실행 결과 |
+문서와 코드의 위치는 [부록의 파일 구조](#파일-구조)에 정리했습니다.
 
 ---
 
@@ -234,14 +229,30 @@ python tools/selfcheck.py --all
 ### 파일 구조
 
 ```text
-src/
-├── layers.py        Affine (직접 구현), BatchNorm·Dropout (제공)
-├── activations.py   ReLU (직접 구현)
-├── losses.py        SoftmaxWithLoss (직접 구현)
-├── optimizers.py    SGD (직접 구현), Adam (제공)
-├── training.py      train() 학습 루프 (직접 구현), 미니배치·gradient check·평가 (제공)
-├── network.py       TwoLayerNet (제공)
-└── data.py          MNIST 로더 (제공)
-tests/               단위 테스트, gradient check, 학습 Smoke
-tools/selfcheck.py   Day별 테스트와 확인 질문
+mnist-lab-v2/
+├── README.md                  프로젝트 소개와 발표 자료 (이 문서)
+├── REPORT.md                  구현 판단, 검증 결과, 오류 해결, AI 사용 기록, 회고
+├── LEARNING_LOG_minseo.md     강민서의 Day 1~3 학습 로그
+├── LEARNING_LOG_GEONHUI.md    김건희의 Day 1~3 학습 로그
+├── mnist_lab.ipynb            Day별 단계 실행 결과 (노트북)
+│
+├── src/
+│   ├── layers.py              Affine (직접 구현), BatchNorm·Dropout (제공)
+│   ├── activations.py         ReLU (직접 구현)
+│   ├── losses.py              SoftmaxWithLoss (직접 구현)
+│   ├── optimizers.py          SGD (직접 구현), Adam (제공)
+│   ├── training.py            train() 학습 루프 (직접 구현), 미니배치·gradient check·평가 (제공)
+│   ├── network.py             TwoLayerNet (제공)
+│   └── data.py                MNIST 로더 (제공)
+├── tests/                     단위 테스트, gradient check, 학습 Smoke
+├── tools/
+│   └── selfcheck.py           Day별 테스트와 확인 질문
+│
+├── docs/images/
+│   ├── training_flow.png      README 1.1 학습 흐름 그림
+│   └── training_flow.svg      위 그림의 원본 (수정용)
+├── data/                      MNIST 데이터 저장 위치 (mnist.npz는 commit하지 않음)
+├── download_mnist.py          MNIST 내려받기
+├── requirements.txt           필요한 패키지 목록
+└── step_function.py           교재 3장 연습 코드 (계단 함수, sigmoid, 3층 신경망 순전파)
 ```
