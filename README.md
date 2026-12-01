@@ -4,7 +4,10 @@
 
 딥러닝 프레임워크 없이 NumPy만으로 2층 신경망의 forward·backward를 직접 구현하고, MNIST 손글씨 숫자를 학습시킨 과제입니다.
 
+
+
 <br/>
+
 
 ## 1. 목표
 
@@ -169,7 +172,6 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 2. 단위 테스트, gradient check, `selfcheck`로 각자 검증
 3. 팀원들의 PR을 비교해 장점을 골라 하나의 PR로 합침
 
-<br/>
 
 ### 4.2 개인 회고
 
@@ -177,6 +179,7 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 | --- | --- | --- | --- |
 | 강민서 | 미니배치 (B, 784)가 logits (B, 10)으로 바뀌고 손실이 배치 평균으로 모이는 과정 | 정답을 클래스 번호 (B,)와 one-hot (B, 10)으로 받을 때 각각의 구현 | 메서드 구현 전에 호출부를 읽고 인자의 shape과 반환값의 쓰임부터 확인 |
 | 김건희 | Affine 역전파: 상대편 값을 곱하고 `.T`는 shape으로 정해짐 | Softmax + Cross Entropy를 묶으면 왜 (확률 − 정답)이 되는지 직접 유도 | shape부터 적고 시작하기 |
+| 이강현 | 행렬 곱과 Affine forward의 shape, 미분은 "변한 양의 비율" | backward 구현과 gradient check (아직 진행 전) | (작성 예정) |
 
 전문은 [REPORT.md](REPORT.md) 7절에 있습니다.
 
