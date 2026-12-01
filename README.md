@@ -1,19 +1,221 @@
-# 과제 - 신경망을 이용한 손글씨 숫자 인식 
+# NumPy로 만든 손글씨 숫자 인식 신경망
 
-딥러닝 프레임워크 없이 NumPy로 2층 신경망의 핵심 계산을 직접 구현하는 교육용 과제입니다.
+> 301반 5팀 · 강민서, 김건희, 이강현
 
-목표는 MNIST 정확도 경쟁이 아닙니다. 다음 흐름을 코드, 수식, 배열 shape으로 설명하고 핵심 forward/backward 계산을 직접 작성하는 것이 목표입니다.
+딥러닝 프레임워크 없이 NumPy만으로 2층 신경망의 forward·backward를 직접 구현하고, MNIST 손글씨 숫자를 학습시킨 과제입니다.
 
-```text
-입력 -> Affine -> ReLU -> Affine -> logits -> Softmax + Cross Entropy
-     <-   dx   <-  dx  <-   dx   <- gradient
+| 문서 | 내용 |
+| --- | --- |
+| [REPORT.md](REPORT.md) | 구현 판단, 검증 결과, 오류 해결, AI 사용 기록, 회고 (전체 기록) |
+| [LEARNING_LOG_minseo.md](LEARNING_LOG_minseo.md) | 강민서의 Day 1~3 학습 로그 |
+| [LEARNING_LOG_GEONHUI.md](LEARNING_LOG_GEONHUI.md) | 김건희의 Day 1~3 학습 로그 |
+| [mnist_lab.ipynb](mnist_lab.ipynb) | 단계별 실행 결과 |
 
-Forward -> Loss -> Backward -> Update
-```
+---
 
-세부 과제 안내는 함께 배포된 과제 문서 「과제 - 신경망을 이용한 손글씨 숫자 인식」을 먼저 읽으세요.
+## 1. 목표
 
-## 빠른 시작
+**목표는 정확도 경쟁이 아니라, 신경망 한 번의 학습을 코드·수식·배열 shape으로 설명하는 것입니다.**
+
+### 1.1 학습 흐름
+
+미니배치 128장(B = 128), 은닉층 128개(H = 128)로 실제 실행한 shape입니다.
+
+![한 미니배치의 학습 흐름: Forward, Loss, Backward, Update](docs/images/training_flow.png)
+
+한 미니배치는 항상 **Forward → Loss → Backward → Update** 순서로 실행됩니다.
+
+- Loss는 Forward가 만든 logits가 있어야 계산할 수 있습니다.
+- Backward는 Forward 때 저장한 값(Affine의 `x`, ReLU의 `mask`, Softmax의 확률)이 있어야 시작할 수 있습니다.
+- Update는 Backward가 채운 `grads`를 사용합니다.
+
+### 1.2 레이어별 수식과 코드
+
+| 레이어 | Forward | Backward | 파일 |
+| --- | --- | --- | --- |
+| Affine | `out = x @ W + b` | `dW = xᵀ @ dout`, `db = Σ dout (axis=0)`, `dx = dout @ Wᵀ` | `src/layers.py` |
+| ReLU | `mask = (x <= 0)`, 복사본의 mask 위치를 0으로 | `dout` 복사본의 mask 위치를 0으로 | `src/activations.py` |
+| SoftmaxWithLoss | 행별 max를 뺀 softmax → `−mean(log(clip(p_정답, 1e-7, 1)))` | `(확률 − 정답 one-hot) / B` | `src/losses.py` |
+| SGD | — | `params[key] -= lr * grads[key]` | `src/optimizers.py` |
+| 학습 루프 | Forward → Loss → Backward → Update 연결 | | `src/training.py` |
+
+### 1.3 구현 범위와 진행
+
+| Day | 주제 | 직접 구현한 것 | 주요 검증 |
+| ---: | --- | --- | --- |
+| 1 | Forward, logits, loss | `Affine.forward`, `ReLU.forward`, `SoftmaxWithLoss.forward` | 작은 배열 값, shape, 초기 loss |
+| 2 | Backward와 chain rule | `SoftmaxWithLoss.backward`, `ReLU.backward`, `Affine.backward` | backward 실제 값, gradient check |
+| 3 | SGD와 end-to-end 학습 | `SGD.update`, `train()`의 네 단계 연결 | Synthetic Smoke, 전체 테스트, MNIST baseline 1회 |
+
+`TwoLayerNet`, 데이터 처리, 미니배치, Adam, BatchNorm, Dropout, gradient check, 평가 코드는 과제에서 제공되었습니다.
+
+---
+
+## 2. 성능 및 결과
+
+**과제 완료 기준 5가지를 모두 충족했고, MNIST 테스트 정확도는 97.05%입니다.**
+
+### 2.1 완료 기준
+
+| | 완료 기준 | 결과 |
+| :---: | --- | --- |
+| ✅ | 전체 테스트와 gradient check 통과 | `python tools/selfcheck.py --all` 36개 통과, gradient check 최대 상대 오차 `0.00e+00` (허용 `1e-6`) |
+| ✅ | Synthetic Smoke에서 loss 감소와 parameter 변화 확인 | loss `1.650 → 0.007`, `all parameters changed: True` |
+| ✅ | MNIST baseline 1회 실행과 loss 변화 기록 | loss `0.4561 → 0.0903` (아래 2.2) |
+| ✅ | `REPORT.md`와 AI·참고 기록 작성 | [REPORT.md](REPORT.md) 5·6절 |
+| ✅ | 핵심 계산을 코드 없이 수식과 shape으로 설명 | 아래 [5. 코드 없이 답하기](#5-코드-없이-답하기) |
+
+### 2.2 MNIST baseline
+
+| 항목 | 값 |
+| --- | --- |
+| 설정 | hidden 128 · SGD lr 0.1 · batch 128 · 10 epochs |
+| 파라미터 수 | 101,770 |
+| 초기 loss | 2.4359 (균등 확률일 때 이론값 ln 10 ≈ 2.3026) |
+| 학습 loss | `0.4561 → 0.0903` |
+| 테스트 정확도 | **97.05%** |
+| 실행 시간 | 약 2.1초 (macOS) / 약 41.7초 (Windows) |
+
+| | 테스트 이미지 10장 예측 |
+| --- | --- |
+| 정답 | `[7 2 1 0 4 1 4 9 5 9]` |
+| 학습 전 | `[3 2 2 3 2 2 2 2 1 0]` |
+| 학습 후 | `[7 2 1 0 4 1 4 9 6 9]` → 10장 중 9장 정답 (5를 6으로 1장 틀림) |
+
+자세한 검증 조건은 [REPORT.md](REPORT.md) 3·4절에 있습니다.
+
+---
+
+## 3. 트러블슈팅 및 관련 실험
+
+**각 문제는 증상 → 가설 → 확인 → 원인 → 해결 순서로 정리했습니다. 관련 실험은 진행 후 채울 예정입니다.**
+
+### 3.1 gradient check 실패: `log(p + 1e-7)`과 `clip`의 차이
+
+| 단계 | 내용 |
+| --- | --- |
+| 증상 | gradient check 최대 상대 오차 `3.21e-05`, 허용 오차 `1e-6` 초과 |
+| 가설 | `SoftmaxWithLoss`의 순전파 손실식과 역전파 공식이 서로 맞지 않는다. |
+| 확인 | 실패한 입력 `(8, 784)`에서 정답 확률 `p` 하나를 기준으로 두 식을 비교 |
+| 원인 | 순전파는 `-log(p + 1e-7)`을 계산했는데, 역전파는 `-log(p)`의 미분을 사용했다. |
+| 해결 | `np.clip(p, 1e-7, 1.0)`의 반환값을 `log`에 넣도록 수정 |
+| 결과 | 최대 상대 오차 `0.00e+00`, gradient check 통과 |
+
+**관련 실험** (예정)
+
+| 실험 목적 | 실행 조건 | 결과 | 해석 |
+| --- | --- | --- | --- |
+| | | | |
+
+### 3.2 ReLU backward: `dout`을 제자리에서 고칠까, 복사할까
+
+| 단계 | 내용 |
+| --- | --- |
+| 증상 | 두 사람의 PR(#72, #73)을 비교하니 테스트는 둘 다 통과하는데 `ReLU.backward` 구현이 달랐다. |
+| 가설 | 반환값이 같아도, 넘겨받은 `dout`을 직접 고치면 호출한 쪽의 배열이 바뀐다. |
+| 확인 | `dout = [3, 5, -2]`, mask `[True, False, True]`로 두 방식의 호출 전후 값을 비교 |
+| 원인 | 제자리 수정 방식(`dout[mask] = 0; dx = dout`)은 `dx`와 `dout`이 같은 배열이라, 호출 뒤 `dout`도 `[0, 5, 0]`으로 바뀐다. |
+| 해결 | `dx = dout.copy()`를 고쳐서 반환하는 방식(PR #73)으로 통일 |
+| 결과 | 호출 뒤 `dout`은 `[3, 5, -2]` 그대로, 전체 테스트 36개 통과, MNIST 결과 동일 |
+
+**관련 실험** (예정)
+
+| 실험 목적 | 실행 조건 | 결과 | 해석 |
+| --- | --- | --- | --- |
+| | | | |
+
+### 3.3 softmax max-shift: overflow는 어느 쪽에서 생기나
+
+| 단계 | 내용 |
+| --- | --- |
+| 증상 | max-shift가 필요한 이유를 설명할 때 지수 함수가 overflow하는 방향을 헷갈렸다. |
+| 가설 | 큰 음수 쪽에서 overflow가 생긴다고 생각했다. |
+| 확인 | 제공 테스트의 입력 `[1000, 1001, 1002]`에 max-shift를 적용해 지수 함수에 들어가는 값을 확인 |
+| 원인 | overflow는 큰 **양수**에서 생긴다. `exp(1000)`은 `inf`가 된다. |
+| 해결 | 행마다 최댓값을 빼서 `[-2, -1, 0]`으로 만든 뒤 `exp`를 계산. 가장 큰 지수 항이 1이 된다. |
+| 결과 | 분자와 분모에 같은 `exp(−c)`가 곱해지므로 softmax 결과는 그대로이고, overflow 없이 계산된다. |
+
+**관련 실험** (예정)
+
+| 실험 목적 | 실행 조건 | 결과 | 해석 |
+| --- | --- | --- | --- |
+| | | | |
+
+---
+
+## 4. AI 활용
+
+**AI는 개념 설명과 오류 해석에 사용했고, 받은 설명은 테스트와 gradient check로 직접 검증했습니다.**
+
+- 사용한 곳: 수식과 shape 설명, NumPy API 확인(`np.clip`, 제자리 갱신), 오류 메시지 해석
+- 검증 방법: 작은 배열 계산, 단위 테스트, gradient check
+- 항목별 기록은 [REPORT.md](REPORT.md) 6절에 있습니다.
+
+---
+
+## 5. 코드 없이 답하기
+
+**과제 완료 기준인 "핵심 계산을 코드 없이 설명하기"에 대한 답입니다.**
+
+<details>
+<summary>Affine.forward에서 입력 x를 저장하는 이유는?</summary>
+
+backward에서 `dW = xᵀ @ dout`을 계산하려면 forward 때의 `x`가 필요하기 때문입니다.
+</details>
+
+<details>
+<summary>모든 logits가 같을 때 loss가 ln(10)인 이유는?</summary>
+
+10개 클래스의 확률이 모두 1/10이 되어, 손실이 −log(0.1) = ln(10) ≈ 2.3026이 됩니다.
+</details>
+
+<details>
+<summary>db를 batch 방향으로 합산하는 이유는?</summary>
+
+같은 `b`가 batch의 모든 샘플에 더해졌기 때문입니다. 각 샘플에서 온 gradient를 합쳐야 `b` 하나에 대한 gradient가 됩니다.
+</details>
+
+<details>
+<summary>ReLU backward에서 gradient가 0이 되는 위치는?</summary>
+
+forward 때 입력이 0 이하였던 위치입니다. 그 칸은 출력이 0으로 고정되어 입력을 조금 바꿔도 결과가 변하지 않으므로 국소 미분이 0입니다.
+</details>
+
+<details>
+<summary>SGD가 파라미터를 제자리에서 갱신해야 하는 이유는?</summary>
+
+Affine 레이어가 `params` dict와 같은 배열 객체를 공유하기 때문입니다. 새 배열을 만들어 대입하면 레이어는 예전 배열을 계속 써서 학습이 되지 않습니다.
+</details>
+
+---
+
+## 6. 회고
+
+**각자 구현한 뒤 서로의 PR을 비교해서, 더 나은 쪽을 골라 하나로 합쳤습니다.**
+
+### 6.1 팀 진행 방식
+
+1. Day별로 교재 해당 장을 먼저 읽고 각자 구현
+2. 단위 테스트, gradient check, `selfcheck`로 각자 검증
+3. 두 사람의 PR(#72, #73)을 비교해 장점을 골라 하나의 PR(#74)로 합침
+   - PR #73에서: `ReLU.backward`의 `dout` 복사, 코드 스타일
+   - PR #72에서: 과제 범위에 집중한 파일 구성
+   - 두 PR 모두에서: 학습 로그와 REPORT의 개인 기록
+
+### 6.2 개인 회고
+
+| 팀원 | 설명할 수 있게 된 것 | 아직 어려운 것 | 다시 한다면 |
+| --- | --- | --- | --- |
+| 강민서 | 미니배치 (B, 784)가 logits (B, 10)으로 바뀌고 손실이 배치 평균으로 모이는 과정 | 정답을 클래스 번호 (B,)와 one-hot (B, 10)으로 받을 때 각각의 구현 | 메서드 구현 전에 호출부를 읽고 인자의 shape과 반환값의 쓰임부터 확인 |
+| 김건희 | Affine 역전파: 상대편 값을 곱하고 `.T`는 shape으로 정해짐 | Softmax + Cross Entropy를 묶으면 왜 (확률 − 정답)이 되는지 직접 유도 | shape부터 적고 시작하기 |
+
+전문은 [REPORT.md](REPORT.md) 7절에 있습니다.
+
+---
+
+## 부록. 실행 방법
+
+모든 명령은 프로젝트 루트(`README.md`가 있는 폴더)에서 실행합니다.
 
 ```bash
 conda create -n mnist-nn python=3.12 -y
@@ -21,79 +223,25 @@ conda activate mnist-nn
 pip install -r requirements.txt
 python download_mnist.py
 
-pytest tests/ -v
-python tools/selfcheck.py --day 1
-```
-
-처음 전체 테스트가 실패하는 것은 정상입니다. 현재 Day의 TODO를 직접 구현하고 해당 테스트부터 통과시키세요.
-
-모든 명령은 프로젝트 루트(`README.md`가 있는 폴더)에서 실행합니다.
-
-### Mac
-
-1. [Miniconda](https://docs.conda.io/en/latest/miniconda.html)를 설치합니다. Apple Silicon은 `arm64`, Intel Mac은 `x86_64` 설치 파일을 선택합니다.
-2. 터미널을 새로 열고 위 "빠른 시작" 명령을 순서대로 실행합니다.
-
-### Windows
-
-1. [Miniconda](https://docs.conda.io/en/latest/miniconda.html) Windows 설치 파일을 설치합니다.
-2. 시작 메뉴에서 **Anaconda Prompt (miniconda3)** 를 열고 프로젝트 폴더로 이동합니다.
-   ```bat
-   cd C:\path\to\mnist-lab
-   ```
-3. 위 "빠른 시작" 명령을 순서대로 실행합니다. PowerShell에서 `conda activate`가 동작하지 않으면 `conda init powershell` 실행 후 터미널을 다시 엽니다.
-
-### Colab
-
-`mnist_lab.ipynb`를 Colab에서 열고 맨 위 환경설정 셀을 실행하면 저장소 URL과 GitHub token을 묻습니다. 저장소 URL은 `https://github.com/USERNAME/mnist-lab`처럼 입력하고, 공개 저장소라면 token 입력란에서 Enter를 누릅니다.
-
-### 데이터
-
-`python download_mnist.py`가 MNIST를 `data/mnist.npz`에 저장합니다. 노트북이나 `load_mnist()`를 처음 실행할 때도 파일이 없으면 자동으로 내려받습니다. `data/mnist.npz`는 `.gitignore`에 포함되어 있으므로 commit하지 않습니다.
-
-## 직접 구현하는 범위
-
-| Day | 파일 | 구현 대상 |
-| ---: | --- | --- |
-| 1 | `src/layers.py` | `Affine.forward` |
-| 1 | `src/activations.py` | `ReLU.forward` |
-| 1 | `src/losses.py` | `SoftmaxWithLoss.forward` |
-| 2 | `src/losses.py` | `SoftmaxWithLoss.backward` |
-| 2 | `src/activations.py` | `ReLU.backward` |
-| 2 | `src/layers.py` | `Affine.backward` |
-| 3 | `src/optimizers.py` | `SGD.update` |
-| 3 | `src/training.py` | `train()`의 Forward, Loss, Backward, Update 연결 |
-
-`TwoLayerNet`, 데이터 처리, 미니배치, Adam, BatchNorm, Dropout, gradient check, 평가와 그래프 코드는 제공됩니다. 제공 코드를 다시 작성할 필요는 없지만 핵심 함수가 어디서 호출되는지는 읽어야 합니다.
-
-## 3일 진행
-
-| Day | 주제 | 주요 검증 |
-| ---: | --- | --- |
-| 1 | Forward, logits, loss | 작은 배열 값, shape, 초기 loss |
-| 2 | Backward와 chain rule | backward 실제 값, gradient check |
-| 3 | SGD와 end-to-end 학습 | Synthetic Smoke, 전체 테스트, MNIST baseline 1회 |
-
-- 정확도 임계값과 learning-rate·optimizer·hidden-size 비교는 필수가 아닙니다.
-- 테스트를 빨리 통과했다면 추가 실험보다 수식, shape, 중간값, gradient 흐름을 먼저 설명하세요.
-- 실제 MNIST에서는 고정 baseline을 한 번 실행해 loss 감소와 관찰 정확도만 기록합니다.
-
-## AI 활용
-
-AI는 수식과 shape 설명, NumPy API 확인, 자신이 작성한 코드의 오류 메시지 해석에 사용할 수 있습니다. TODO 함수 전체 구현이나 테스트 정답 코드를 생성해 붙여 넣는 용도로 사용하지 않습니다. 받은 설명은 작은 배열, 단위 테스트, gradient check 중 하나로 직접 검증하고 `LEARNING_LOG.md`와 `REPORT.md`에 기록합니다.
-
-## 완료 기준
-
-```bash
 python tools/selfcheck.py --all
 ```
 
-다음을 모두 완료하면 과제를 마친 것입니다.
+- **Mac**: [Miniconda](https://docs.conda.io/en/latest/miniconda.html)를 설치한 뒤(Apple Silicon은 `arm64`, Intel Mac은 `x86_64`) 새 터미널에서 위 명령을 실행합니다.
+- **Windows**: Miniconda를 설치하고 **Anaconda Prompt (miniconda3)** 에서 실행합니다. PowerShell에서 `conda activate`가 안 되면 `conda init powershell` 후 터미널을 다시 엽니다.
+- **Colab**: `mnist_lab.ipynb`를 열고 맨 위 환경설정 셀을 실행하면 저장소 URL과 GitHub token을 묻습니다. 공개 저장소라면 token 입력란에서 Enter를 누릅니다.
+- **데이터**: `python download_mnist.py`가 MNIST를 `data/mnist.npz`에 저장합니다. 이 파일은 `.gitignore`에 포함되어 있어 commit하지 않습니다.
 
-- 전체 테스트와 gradient check 통과
-- Synthetic Smoke에서 loss 감소와 parameter 변화 확인
-- MNIST baseline 1회 실행과 loss 변화 기록
-- `REPORT.md`와 AI·참고 기록 작성
-- 핵심 계산을 코드 없이 수식과 shape으로 설명
+### 파일 구조
 
-높은 정확도나 여러 설정 실험은 완료 기준이 아닙니다.
+```text
+src/
+├── layers.py        Affine (직접 구현), BatchNorm·Dropout (제공)
+├── activations.py   ReLU (직접 구현)
+├── losses.py        SoftmaxWithLoss (직접 구현)
+├── optimizers.py    SGD (직접 구현), Adam (제공)
+├── training.py      train() 학습 루프 (직접 구현), 미니배치·gradient check·평가 (제공)
+├── network.py       TwoLayerNet (제공)
+└── data.py          MNIST 로더 (제공)
+tests/               단위 테스트, gradient check, 학습 Smoke
+tools/selfcheck.py   Day별 테스트와 확인 질문
+```

@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 600" width="1180" height="600" font-family="'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif">
+  <defs>
+    <marker id="arrF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+    <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
+    <marker id="arrU" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+    <marker id="arrS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+    <style>
+      .t   { font-size: 18px; font-weight: 700; fill: #0f172a; }
+      .h   { font-size: 17px; font-weight: 700; }
+      .f   { font-family: Menlo, Consolas, 'D2Coding', monospace; font-size: 14px; fill: #0f172a; }
+      .s   { font-family: Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; }
+      .c   { font-size: 12px; fill: #64748b; }
+      .lbl { font-size: 13px; font-weight: 700; }
+      .sv  { font-size: 12px; fill: #475569; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1180" height="600" rx="16" fill="#ffffff"/>
+
+  <!-- 제목 -->
+  <text x="25" y="38" class="t">한 미니배치의 학습 흐름</text>
+  <text x="248" y="38" class="c" style="font-size:14px">B = 128 (미니배치 크기), H = 128 (은닉층 크기)</text>
+
+  <!-- ───────── ① Forward / ② Loss ───────── -->
+  <text x="25" y="72" class="lbl" fill="#2563eb">① Forward → ② Loss</text>
+
+  <!-- 입력 -->
+  <rect x="25" y="85" width="150" height="130" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="100" y="115" class="h" text-anchor="middle" fill="#334155">x_batch</text>
+  <text x="100" y="142" class="c" text-anchor="middle">미니배치 128장</text>
+  <text x="100" y="160" class="c" text-anchor="middle">28×28 → 784</text>
+  <text x="100" y="196" class="s" text-anchor="middle" fill="#334155">(128, 784)</text>
+
+  <!-- Affine 1 -->
+  <rect x="235" y="85" width="190" height="130" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="330" y="115" class="h" text-anchor="middle" fill="#1d4ed8">Affine 1</text>
+  <text x="330" y="148" class="f" text-anchor="middle">a = x @ W1 + b1</text>
+  <text x="330" y="168" class="c" text-anchor="middle">src/layers.py</text>
+  <text x="330" y="198" class="s" text-anchor="middle" fill="#1d4ed8">(128, 128)</text>
+
+  <!-- ReLU -->
+  <rect x="465" y="85" width="190" height="130" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="560" y="115" class="h" text-anchor="middle" fill="#1d4ed8">ReLU</text>
+  <text x="560" y="148" class="f" text-anchor="middle">h = max(0, a)</text>
+  <text x="560" y="168" class="c" text-anchor="middle">src/activations.py</text>
+  <text x="560" y="198" class="s" text-anchor="middle" fill="#1d4ed8">(128, 128)</text>
+
+  <!-- Affine 2 -->
+  <rect x="695" y="85" width="190" height="130" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="790" y="115" class="h" text-anchor="middle" fill="#1d4ed8">Affine 2</text>
+  <text x="790" y="148" class="f" text-anchor="middle">z = h @ W2 + b2</text>
+  <text x="790" y="168" class="c" text-anchor="middle">src/layers.py</text>
+  <text x="790" y="198" class="s" text-anchor="middle" fill="#1d4ed8">logits (128, 10)</text>
+
+  <!-- SoftmaxWithLoss -->
+  <rect x="925" y="85" width="230" height="130" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="1040" y="115" class="h" text-anchor="middle" fill="#1d4ed8">SoftmaxWithLoss</text>
+  <text x="1040" y="143" class="f" text-anchor="middle">p = softmax(z − max)</text>
+  <text x="1040" y="163" class="f" text-anchor="middle">L = −mean log p[정답]</text>
+  <text x="1040" y="181" class="c" text-anchor="middle">src/losses.py</text>
+  <text x="1040" y="203" class="s" text-anchor="middle" fill="#1d4ed8">loss: 스칼라</text>
+
+  <!-- forward 화살표 -->
+  <line x1="175" y1="150" x2="233" y2="150" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrF)"/>
+  <line x1="425" y1="150" x2="463" y2="150" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrF)"/>
+  <line x1="655" y1="150" x2="693" y2="150" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrF)"/>
+  <line x1="885" y1="150" x2="923" y2="150" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrF)"/>
+
+  <!-- forward에서 저장한 값 (점선) -->
+  <line x1="330" y1="215" x2="330" y2="293" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrS)"/>
+  <text x="338" y="258" class="sv">x 저장</text>
+  <line x1="560" y1="215" x2="560" y2="293" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrS)"/>
+  <text x="568" y="258" class="sv">mask = (a ≤ 0) 저장</text>
+  <line x1="790" y1="215" x2="790" y2="293" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrS)"/>
+  <text x="798" y="258" class="sv">h 저장</text>
+  <line x1="1040" y1="215" x2="1040" y2="293" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arrB)"/>
+  <text x="1048" y="250" class="sv">p, 정답 저장</text>
+  <text x="1048" y="267" class="sv" fill="#ea580c" style="fill:#ea580c;font-weight:700">backward() 시작</text>
+
+  <!-- ───────── ③ Backward ───────── -->
+  <text x="25" y="282" class="lbl" fill="#ea580c">③ Backward</text>
+
+  <!-- 범례 -->
+  <line x1="30" y1="318" x2="70" y2="318" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrF)"/>
+  <text x="80" y="322" class="c">Forward</text>
+  <line x1="30" y1="346" x2="70" y2="346" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arrB)"/>
+  <text x="80" y="350" class="c">Backward</text>
+  <line x1="30" y1="374" x2="70" y2="374" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrS)"/>
+  <text x="80" y="378" class="c">저장한 값 재사용</text>
+  <line x1="30" y1="402" x2="70" y2="402" stroke="#16a34a" stroke-width="2.5" marker-end="url(#arrU)"/>
+  <text x="80" y="406" class="c">파라미터 갱신</text>
+
+  <!-- Affine 1 backward -->
+  <rect x="235" y="295" width="190" height="140" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="330" y="323" class="h" text-anchor="middle" fill="#c2410c">Affine 1</text>
+  <text x="330" y="352" class="f" text-anchor="middle">dW1 = xᵀ @ dout</text>
+  <text x="330" y="372" class="s" text-anchor="middle" fill="#c2410c">(784, 128)</text>
+  <text x="330" y="400" class="f" text-anchor="middle">db1 = Σ dout</text>
+  <text x="330" y="420" class="s" text-anchor="middle" fill="#c2410c">(128,)</text>
+
+  <!-- ReLU backward -->
+  <rect x="465" y="295" width="190" height="140" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="560" y="323" class="h" text-anchor="middle" fill="#c2410c">ReLU</text>
+  <text x="560" y="352" class="f" text-anchor="middle">dx = dout.copy()</text>
+  <text x="560" y="372" class="f" text-anchor="middle">dx[mask] = 0</text>
+  <text x="560" y="420" class="s" text-anchor="middle" fill="#c2410c">(128, 128)</text>
+
+  <!-- Affine 2 backward -->
+  <rect x="695" y="295" width="190" height="140" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="790" y="323" class="h" text-anchor="middle" fill="#c2410c">Affine 2</text>
+  <text x="790" y="350" class="f" text-anchor="middle">dW2 = hᵀ @ dout</text>
+  <text x="790" y="368" class="s" text-anchor="middle" fill="#c2410c">(128, 10)</text>
+  <text x="790" y="392" class="f" text-anchor="middle">db2 = Σ dout  <tspan class="s" fill="#c2410c">(10,)</tspan></text>
+  <text x="790" y="420" class="f" text-anchor="middle">dx = dout @ W2ᵀ</text>
+
+  <!-- SoftmaxWithLoss backward -->
+  <rect x="925" y="295" width="230" height="140" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="1040" y="323" class="h" text-anchor="middle" fill="#c2410c">SoftmaxWithLoss</text>
+  <text x="1040" y="356" class="f" text-anchor="middle">dz = (p − 정답 one-hot)</text>
+  <text x="1040" y="376" class="f" text-anchor="middle">     / B</text>
+  <text x="1040" y="420" class="s" text-anchor="middle" fill="#c2410c">(128, 10)</text>
+
+  <!-- backward 화살표 (오른쪽 → 왼쪽) -->
+  <line x1="925" y1="365" x2="887" y2="365" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arrB)"/>
+  <line x1="695" y1="365" x2="657" y2="365" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arrB)"/>
+  <line x1="465" y1="365" x2="427" y2="365" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arrB)"/>
+
+  <!-- ───────── ④ Update ───────── -->
+  <text x="25" y="512" class="lbl" fill="#16a34a">④ Update</text>
+  <text x="25" y="532" class="c">SGD, lr = 0.1</text>
+
+  <line x1="330" y1="435" x2="330" y2="483" stroke="#16a34a" stroke-width="2.5" marker-end="url(#arrU)"/>
+  <text x="338" y="465" class="sv">dW1, db1</text>
+  <line x1="790" y1="435" x2="790" y2="483" stroke="#16a34a" stroke-width="2.5" marker-end="url(#arrU)"/>
+  <text x="798" y="465" class="sv">dW2, db2</text>
+
+  <rect x="235" y="485" width="650" height="70" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="560" y="514" class="f" text-anchor="middle" style="font-size:15px">params[key] -= lr * grads[key]</text>
+  <text x="560" y="540" class="c" text-anchor="middle" style="font-size:13px">W ← W − lr · dW  ·  제자리 갱신: Affine 레이어와 같은 배열을 공유하므로 새 배열을 만들면 안 됨</text>
+  <text x="560" y="580" class="c" text-anchor="middle">src/optimizers.py · 네 단계 연결은 src/training.py의 train()</text>
+</svg>
