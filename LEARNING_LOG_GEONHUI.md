@@ -44,7 +44,7 @@
 | --- | --- | --- |
 | 교재 2~3장 | 퍼셉트론, 활성화 함수, 행렬 곱, softmax 오버플로 대책 | `practice.py`에서 예제 실행 |
 | 교재 4.2절 | 교차 엔트로피, 배치용 `y[np.arange(N), t]` | `test_softmax_with_loss.py -k Forward` 통과 |
-| AI (Claude) | 이론·개념 설명 | `pytest -k Forward` 13개 통과, `selfcheck --day 1` |
+| AI | 이론·개념 설명 | `pytest -k Forward` 13개 통과, `selfcheck --day 1` |
 
 ### 코드 없이 답할 질문 3개
 
@@ -104,7 +104,7 @@
 | --- | --- | --- |
 | 교재 4.3~4.5절 | 수치 미분, 편미분, 기울기, 경사 하강법, 학습 알고리즘 | `practice.py`에서 예제 실행 |
 | 교재 5장 | 계산 그래프, 연쇄 법칙, 덧셈·곱셈 노드, ReLU/Affine/Softmax-with-Loss 역전파 | `practice.py` 기울기 확인 차이 1e-7 이하 |
-| AI (Claude) | 이론·개념 설명, 연습 코드 오타 확인 | `pytest` 26개 통과, `test_gradient_check.py` 2개 통과, `selfcheck --day 2` |
+| AI | 이론·개념 설명, 연습 코드 오타 확인 | `pytest` 26개 통과, `test_gradient_check.py` 2개 통과, `selfcheck --day 2` |
 
 ### 코드 없이 답할 질문 3개
 
@@ -155,7 +155,7 @@
 | --- | --- | --- |
 | 교재 6.1절 | SGD 식과 클래스, optimizer 분리 이유, SGD의 단점(지그재그) | `test_sgd.py` 4개 통과 |
 | 교재 4.5절·5.7절 | 학습 루프 구조 (미니배치 → 기울기 → 갱신 → 기록) | `test_training_smoke.py` 6개 통과 |
-| AI (Claude) | 개념 설명, 노트북 실행 환경 설정, 에러 해석, REPORT·로그 초안 | 전체 테스트 36개, `selfcheck --all`, 노트북 실행 결과 |
+| AI | 개념 설명, 노트북 실행 환경 설정, 에러 해석, REPORT·로그 초안 | 전체 테스트 36개, `selfcheck --all`, 노트북 실행 결과 |
 
 ### 코드 없이 답할 질문 3개
 

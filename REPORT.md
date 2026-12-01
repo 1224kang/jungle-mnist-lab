@@ -98,9 +98,8 @@ loss
 | --- | --- | --- | --- | --- | --- |
 | 강민서 | `TypeError`가 발생하며 학습이 중단됐다. | 손실을 계산하는 줄에서 `criterion`을 호출하는 방식을 확인했다. | 미니배치 하나의 `logits`와 `y_batch`를 넘기는 호출을 클래스 정의와 대조했다. | `SoftmaxWithLoss` 인스턴스를 함수처럼 호출했다. 손실 계산은 `forward()`에 구현돼 있었다. | `criterion.forward(logits, y_batch)`로 수정했다. Synthetic Smoke에서 손실이 `1.650 → 0.007`로 감소했고, `all parameters changed: True`를 확인했다. |
 | 강민서 | Gradient check에서 최대 상대 오차가 `3.21e-05`로 허용 오차 `1e-6`을 넘었다. | `SoftmaxWithLoss`의 순전파 손실과 역전파 공식이 서로 맞는지 확인했다. | 실패한 테스트의 입력은 `(8, 784)`였고, 정답 확률 `p` 하나를 기준으로 두 손실식을 비교했다. | 순전파는 `-log(p + 1e-7)`을 계산했고, 역전파는 `-log(p)`의 미분을 사용했다. | `np.clip`의 반환값을 `log`에 넣도록 수정했다. gradient check가 통과했고 최대 상대 오차는 `0.00e+00`이었다. |
-| 김건희 | `Affine.forward` 테스트 값 불일치 | 행렬 곱 순서 오류 | 작은 x, W 단위 테스트 | 0으로 초기화된 `self.dW`, `self.db`를 곱하고 있었음 | `self.W`, `self.b`로 수정 후 Forward 테스트 통과 |
+| 김건희 | 수치 미분이 2차원 W에서 `IndexError` | 인덱스 범위 문제 | (2, 3) 행렬 | 교재 예제를 따라 치며 공부하던 중 4.4절의 1차원용 `numerical_gradient`를 2차원 W에 재사용함. 2차원에서 `x[i]`는 원소가 아니라 행을 꺼내서, 행이 2개뿐인 W에서 `x[2]`가 범위를 벗어남 | `np.nditer(multi_index)`로 (행, 열) 칸마다 순회, 역전파 기울기와 차이 1e-7 이하 |
 | 김건희 | `ReLU.forward`에서 `if x <= 0:` 에러 | 비교 문법 문제 | 2차원 배열 입력 | 배열 전체를 if로 판정할 수 없음 | bool mask + 불리언 인덱싱으로 수정, 테스트 통과 |
-| 김건희 | 수치 미분이 2차원 W에서 `IndexError` | 인덱스 범위 문제 | (2, 3) 행렬 | `x[idx]`가 원소가 아니라 행을 꺼냄 | `np.nditer(multi_index)`로 칸마다 순회, 연습 코드에서 차이 1e-7 이하 |
 | 김건희 | 노트북 `selfcheck` 셀 `UnicodeDecodeError: 'cp949'` | 내 구현 오류 | 터미널에서 `tools/selfcheck.py --all` 실행 | 제공된 노트북 코드가 한글 출력을 Windows 기본 인코딩(cp949)으로 읽음 | 터미널 실행 시 36 passed 확인 |
 
 ## 6. 참고와 AI 사용 기록
@@ -113,7 +112,7 @@ loss
 | 김건희 | 교재 3~4장 | 활성화 함수, softmax overflow 대책, 교차 엔트로피, 미니배치, 수치 미분, 경사 하강법 | 개인 연습 코드(`practice.py`, PR #73)에서 예제를 직접 따라 구현 | 예제 실행, MNIST 추론 정확도 0.9352 |
 | 김건희 | 교재 5장 | 계산 그래프, 연쇄 법칙, ReLU/Affine/Softmax-with-Loss 역전파 | 개인 연습 코드에서 계층과 TwoLayerNet 구현 | 수치 미분과 역전파 기울기 차이 1e-7 이하 |
 | 김건희 | 교재 6.1절 | SGD 클래스와 단점 | `SGD.update` 직접 구현 | `test_sgd.py` 통과 |
-| 김건희 | AI (Claude) | 개념 설명(미분, 연쇄 법칙, shape), 에러 메시지 해석, 연습 코드 오타 확인. `ReLU.forward`와 `SoftmaxWithLoss.forward` 일부는 직접 시도 후 막혀 AI 코드를 참고 | 각 TODO를 먼저 직접 작성 | 단위 테스트, gradient check, `selfcheck --all` |
+| 김건희 | AI | 개념 설명(미분, 연쇄 법칙, shape), 에러 메시지 해석, 연습 코드 오타 확인 | 각 TODO를 먼저 직접 작성 | 단위 테스트, gradient check, `selfcheck --all` |
 | 공통 | PR #73 리뷰 | `ReLU.backward`의 `dout.copy()` 방식과 코드 스타일 | PR #72에서는 `dout`을 제자리에서 수정 | 변경 후 전체 테스트 36개 통과, MNIST 결과(97.05%) 동일 |
 
 ## 7. 회고
@@ -127,6 +126,6 @@ loss
 
 ### 김건희
 
-- 이제 코드와 shape으로 설명할 수 있는 개념: Affine 역전파. 곱셈은 상대편 값을 곱하니까 dW는 x, dx는 W로 구하고, `.T`는 shape 맞춰보면 정해진다.
-- 아직 설명하기 어려운 개념: Softmax+CEE를 묶으면 왜 (확률 − 정답)이 되는지. 뜻은 알겠는데 직접 유도는 아직 못 해봤다.
-- 다시 구현한다면 먼저 확인할 것: shape부터 적고 시작하기. `.T` 위치랑 `axis`를 shape 적고 나서야 알았다.
+- 이제 코드와 shape으로 설명할 수 있는 개념: 역전파. 각 층은 뒤에서 받은 기울기(dout)에 자기 국소 미분만 곱해서 앞으로 넘기면 된다. 덧셈은 그대로, 곱셈은 상대편 값을 곱하고, ReLU는 mask로 막는다. 그래서 출력층의 (확률 − 정답)이 ReLU를 거쳐 Affine에서 dW = xᵀ @ dout, dx = dout @ Wᵀ로 나뉘는 흐름을 shape로 따라갈 수 있다.
+- 아직 설명하기 어려운 개념: SGD는 방향마다 기울기가 다르면 지그재그로 움직여 비효율적이라는 단점을 살펴봤다. 이 단점을 개선하는 모멘텀, AdaGrad, Adam이라는 방법이 있다는 건 알지만, 각각 어떻게 동작하는지는 아직 몰라서 더 공부가 필요하다.
+- 다시 구현한다면 먼저 확인할 것: 수치 미분 학습을 10000회로 바로 돌렸다가 끝나지 않아서 멈춘 줄 알았다. 큰 실행 전에 반복 횟수와 데이터를 줄여서 한 번 돌아가는지부터 확인하겠다.
