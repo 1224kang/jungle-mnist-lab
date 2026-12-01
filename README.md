@@ -4,13 +4,66 @@
 
 딥러닝 프레임워크 없이 NumPy만으로 2층 신경망의 forward·backward를 직접 구현하고, MNIST 손글씨 숫자를 학습시킨 과제입니다.
 
-문서와 코드의 위치는 [부록의 파일 구조](#파일-구조)에 정리했습니다.
+### 실행 방법
+
+모든 명령은 프로젝트 루트(`README.md`가 있는 폴더)에서 실행합니다.
+
+```bash
+conda create -n mnist-nn python=3.12 -y
+conda activate mnist-nn
+pip install -r requirements.txt
+python download_mnist.py
+
+python tools/selfcheck.py --all
+```
+
+- **Mac**: [Miniconda](https://docs.conda.io/en/latest/miniconda.html)를 설치한 뒤(Apple Silicon은 `arm64`, Intel Mac은 `x86_64`) 새 터미널에서 위 명령을 실행합니다.
+- **Windows**: Miniconda를 설치하고 **Anaconda Prompt (miniconda3)** 에서 실행합니다. PowerShell에서 `conda activate`가 안 되면 `conda init powershell` 후 터미널을 다시 엽니다.
+- **Colab**: `mnist_lab.ipynb`를 열고 맨 위 환경설정 셀을 실행하면 저장소 URL과 GitHub token을 묻습니다. 공개 저장소라면 token 입력란에서 Enter를 누릅니다.
+- **데이터**: `python download_mnist.py`가 MNIST를 `data/mnist.npz`에 저장합니다. 이 파일은 `.gitignore`에 포함되어 있어 commit하지 않습니다.
+
+### 파일 구조
+
+```text
+mnist-lab-v2/
+├── README.md                  프로젝트 소개와 발표 자료 (이 문서)
+├── REPORT.md                  구현 판단, 검증 결과, 오류 해결, AI 사용 기록, 회고
+├── LEARNING_LOG_minseo.md     강민서의 Day 1~3 학습 로그
+├── LEARNING_LOG_GEONHUI.md    김건희의 Day 1~3 학습 로그
+├── mnist_lab.ipynb            Day별 단계 실행 결과 (노트북)
+│
+├── src/
+│   ├── layers.py              Affine (직접 구현), BatchNorm·Dropout (제공)
+│   ├── activations.py         ReLU (직접 구현)
+│   ├── losses.py              SoftmaxWithLoss (직접 구현)
+│   ├── optimizers.py          SGD (직접 구현), Adam (제공)
+│   ├── training.py            train() 학습 루프 (직접 구현), 미니배치·gradient check·평가 (제공)
+│   ├── network.py             TwoLayerNet (제공)
+│   └── data.py                MNIST 로더 (제공)
+├── tests/                     단위 테스트, gradient check, 학습 Smoke
+├── tools/
+│   ├── selfcheck.py           Day별 테스트와 확인 질문
+│   └── plot_results.py        README 2.2 그래프 다시 만들기
+├── experiments/
+│   ├── gradient_check_eps.py  README 3.1 관련 실험 (log 하한 방식 비교)
+│   └── relu_inplace.py        README 3.2 관련 실험 (ReLU dout 제자리 수정 vs copy)
+│
+├── docs/images/
+│   ├── training_flow.png      README 1.1 학습 흐름 그림
+│   ├── training_flow.svg      위 그림의 원본 (수정용)
+│   ├── training_loss.png      README 2.2 epoch별 학습 loss 그래프
+│   └── predictions.png        README 2.2 학습 전후 예측 그림
+├── data/                      MNIST 데이터 저장 위치 (mnist.npz는 commit하지 않음)
+├── download_mnist.py          MNIST 내려받기
+├── requirements.txt           필요한 패키지 목록
+└── step_function.py           교재 3장 연습 코드 (계단 함수, sigmoid, 3층 신경망 순전파)
+```
 
 ---
 
 ## 1. 목표
 
-**목표는 정확도 경쟁이 아니라, 신경망 한 번의 학습을 코드·수식·배열 shape으로 설명하는 것입니다.**
+**과제 목표:  정확도 경쟁이 아닌, 신경망 한 번의 학습을 코드·수식·배열 shape으로 설명하는 것**
 
 ### 1.1 학습 흐름
 
@@ -192,7 +245,7 @@ Affine 레이어가 `params` dict와 같은 배열 객체를 공유하기 때문
 
 1. Day별로 교재 해당 장을 먼저 읽고 각자 구현
 2. 단위 테스트, gradient check, `selfcheck`로 각자 검증
-3. 두 사람의 PR(#72, #73)을 비교해 장점을 골라 하나의 PR(#74)로 합침
+3. 팀원들의 PR을 비교해 장점을 골라 하나의 PR(#74)로 합침
    - PR #73에서: `ReLU.backward`의 `dout` 복사, 코드 스타일
    - PR #72에서: 과제 범위에 집중한 파일 구성
    - 두 PR 모두에서: 학습 로그와 REPORT의 개인 기록
@@ -205,60 +258,3 @@ Affine 레이어가 `params` dict와 같은 배열 객체를 공유하기 때문
 | 김건희 | Affine 역전파: 상대편 값을 곱하고 `.T`는 shape으로 정해짐 | Softmax + Cross Entropy를 묶으면 왜 (확률 − 정답)이 되는지 직접 유도 | shape부터 적고 시작하기 |
 
 전문은 [REPORT.md](REPORT.md) 7절에 있습니다.
-
----
-
-## 부록. 실행 방법
-
-모든 명령은 프로젝트 루트(`README.md`가 있는 폴더)에서 실행합니다.
-
-```bash
-conda create -n mnist-nn python=3.12 -y
-conda activate mnist-nn
-pip install -r requirements.txt
-python download_mnist.py
-
-python tools/selfcheck.py --all
-```
-
-- **Mac**: [Miniconda](https://docs.conda.io/en/latest/miniconda.html)를 설치한 뒤(Apple Silicon은 `arm64`, Intel Mac은 `x86_64`) 새 터미널에서 위 명령을 실행합니다.
-- **Windows**: Miniconda를 설치하고 **Anaconda Prompt (miniconda3)** 에서 실행합니다. PowerShell에서 `conda activate`가 안 되면 `conda init powershell` 후 터미널을 다시 엽니다.
-- **Colab**: `mnist_lab.ipynb`를 열고 맨 위 환경설정 셀을 실행하면 저장소 URL과 GitHub token을 묻습니다. 공개 저장소라면 token 입력란에서 Enter를 누릅니다.
-- **데이터**: `python download_mnist.py`가 MNIST를 `data/mnist.npz`에 저장합니다. 이 파일은 `.gitignore`에 포함되어 있어 commit하지 않습니다.
-
-### 파일 구조
-
-```text
-mnist-lab-v2/
-├── README.md                  프로젝트 소개와 발표 자료 (이 문서)
-├── REPORT.md                  구현 판단, 검증 결과, 오류 해결, AI 사용 기록, 회고
-├── LEARNING_LOG_minseo.md     강민서의 Day 1~3 학습 로그
-├── LEARNING_LOG_GEONHUI.md    김건희의 Day 1~3 학습 로그
-├── mnist_lab.ipynb            Day별 단계 실행 결과 (노트북)
-│
-├── src/
-│   ├── layers.py              Affine (직접 구현), BatchNorm·Dropout (제공)
-│   ├── activations.py         ReLU (직접 구현)
-│   ├── losses.py              SoftmaxWithLoss (직접 구현)
-│   ├── optimizers.py          SGD (직접 구현), Adam (제공)
-│   ├── training.py            train() 학습 루프 (직접 구현), 미니배치·gradient check·평가 (제공)
-│   ├── network.py             TwoLayerNet (제공)
-│   └── data.py                MNIST 로더 (제공)
-├── tests/                     단위 테스트, gradient check, 학습 Smoke
-├── tools/
-│   ├── selfcheck.py           Day별 테스트와 확인 질문
-│   └── plot_results.py        README 2.2 그래프 다시 만들기
-├── experiments/
-│   ├── gradient_check_eps.py  README 3.1 관련 실험 (log 하한 방식 비교)
-│   └── relu_inplace.py        README 3.2 관련 실험 (ReLU dout 제자리 수정 vs copy)
-│
-├── docs/images/
-│   ├── training_flow.png      README 1.1 학습 흐름 그림
-│   ├── training_flow.svg      위 그림의 원본 (수정용)
-│   ├── training_loss.png      README 2.2 epoch별 학습 loss 그래프
-│   └── predictions.png        README 2.2 학습 전후 예측 그림
-├── data/                      MNIST 데이터 저장 위치 (mnist.npz는 commit하지 않음)
-├── download_mnist.py          MNIST 내려받기
-├── requirements.txt           필요한 패키지 목록
-└── step_function.py           교재 3장 연습 코드 (계단 함수, sigmoid, 3층 신경망 순전파)
-```
