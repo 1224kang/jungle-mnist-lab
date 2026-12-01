@@ -43,7 +43,8 @@ mnist-lab-v2/
 ├── tests/                     단위 테스트, gradient check, 학습 Smoke
 ├── tools/
 │   ├── selfcheck.py           Day별 테스트와 확인 질문
-│   └── plot_results.py        README 2.2 그래프 다시 만들기
+│   ├── plot_results.py        README 2.2 그래프 다시 만들기
+│   └── plot_troubleshooting.py  README 3절 실험 그림 다시 만들기
 ├── experiments/
 │   ├── gradient_check_eps.py  README 3.1 관련 실험 (log 하한 방식 비교)
 │   └── relu_inplace.py        README 3.2 관련 실험 (ReLU dout 제자리 수정 vs copy)
@@ -52,7 +53,8 @@ mnist-lab-v2/
 │   ├── training_flow.png      README 1.1 학습 흐름 그림
 │   ├── training_flow.svg      위 그림의 원본 (수정용)
 │   ├── training_loss.png      README 2.2 epoch별 학습 loss 그래프
-│   └── predictions.png        README 2.2 학습 전후 예측 그림
+│   ├── predictions.png        README 2.2 학습 전후 예측 그림
+│   └── ts_*.png               README 3절 실험 그림 4개
 ├── data/                      MNIST 데이터 저장 위치 (mnist.npz는 commit하지 않음)
 ├── download_mnist.py          MNIST 내려받기
 ├── requirements.txt           필요한 패키지 목록
@@ -130,9 +132,26 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 
 ## 3. 트러블슈팅 및 관련 실험
 
-**각 문제는 증상 → 가설 → 확인 → 원인 → 해결 순서로 정리했습니다. 관련 실험은 진행 후 채울 예정입니다.**
+### 3.1 gradient check가 `3.21e-05`로 실패
 
-### 3.1 gradient check 실패: `log(p + 1e-7)`과 `clip`의 차이
+| 문제 | 원인 | 해결 |
+| --- | --- | --- |
+| 최대 상대 오차 `3.21e-05`, 허용 오차 `1e-6` 초과 | 순전파는 `−log(p + 1e-7)`, 역전파는 `−log(p)`를 미분한 식이라 서로 어긋남 | `np.clip(p, 1e-7, 1)`로 하한을 둠. `p ≥ 1e-7`이면 값을 바꾸지 않아 두 식이 일치 |
+
+**실험** · [experiments/gradient_check_eps.py](experiments/gradient_check_eps.py)
+
+![하한 방식별 상대 오차](docs/images/ts_gradcheck_positions.png)
+
+같은 입력에서 하한 방식만 바꿨더니, `+1e-7`은 24곳 중 22곳이 허용 오차를 넘었고 `clip`은 모두 `1e-9` 아래였습니다.
+
+![정답 확률과 어긋남](docs/images/ts_gradcheck_samples.png)
+
+어긋남은 약 `1e-7 / p`라서, 정답 확률이 0.003 정도로 작은 샘플에서 가장 컸습니다.
+
+하한이 아예 없으면: logits `[800, 0]`에서 정답 확률이 `0.0`이 되어 손실이 `inf`가 됩니다. `clip`을 쓰면 `16.1181`입니다.
+
+<details>
+<summary>단계별 자세한 기록</summary>
 
 | 단계 | 내용 |
 | --- | --- |
@@ -143,17 +162,26 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 | 해결 | `np.clip(p, 1e-7, 1.0)`의 반환값을 `log`에 넣도록 수정. `clip`은 `p ≥ 1e-7`이면 값을 바꾸지 않으므로 순전파가 정확히 `−log(p)`가 되고, `p`가 0일 때만 하한을 걸어 `log(0)`을 막는다. |
 | 결과 | gradient check 통과, 최대 상대 오차 `0.00e+00`. 검사한 모든 위치에서 두 값의 차이가 `1e-8` 이하라는 뜻이다(gradient check는 차이가 `atol = 1e-8` 이하면 오차를 0으로 계산). |
 
-**관련 실험** ([experiments/gradient_check_eps.py](experiments/gradient_check_eps.py))
+</details>
 
-| 실험 목적 | 실행 조건 | 결과 | 해석 |
-| --- | --- | --- | --- |
-| 하한 방식만 바꿨을 때 gradient check 결과 비교 | 같은 입력(`(8, 784)`, 정규분포, hidden 16)으로 `log(p + 1e-7)`과 `log(clip(p, 1e-7, 1))`을 각각 검사 | `+1e-7`: 실패, `3.21e-05`<br>`clip`: 통과, `0.00e+00` | 역전파는 그대로 두고 순전파의 하한 방식만 바꿔도 결과가 갈린다. 원인은 순전파 쪽이었다. |
-| 어떤 샘플에서 어긋남이 큰가 | 같은 입력의 샘플 8개에서 정답 확률 `p`와 어긋남 비율 `1 − p / (p + 1e-7)` 계산 | `p = 0.0029` → `3.5e-05`<br>`p = 0.0032` → `3.2e-05`<br>`p = 0.0941` → `1.1e-06` | 어긋남은 약 `1e-7 / p`라서 정답 확률이 작은 샘플일수록 커진다. 학습 전 모델이라 `p`가 0.003 정도인 샘플이 있었고, 여기서 허용 오차 `1e-6`을 넘었다. |
-| 하한이 아예 없으면 어떻게 되는가 | logits `[800, 0]`, 정답이 두 번째 클래스 | `p = 0.0` → `−log(p) = inf`<br>`clip` 사용 시 `16.1181` | `exp(−800)`은 float64에서 0이 되어 손실이 `inf`가 된다. 그래서 하한은 필요하고, 그 방법으로 평소 값을 바꾸지 않는 `clip`이 맞다. |
+### 3.2 ReLU backward가 넘겨받은 `dout`을 직접 고침
 
-### 3.2 ReLU backward: 넘겨받은 `dout`을 직접 고친 문제
+테스트는 통과했지만, 두 PR(#72, #73)을 비교하다가 발견한 잠재적인 버그입니다.
 
-테스트와 학습 결과에는 문제가 드러나지 않았지만, 두 사람의 PR(#72, #73)을 비교하다가 발견한 잠재적인 버그입니다.
+| 문제 | 원인 | 해결 |
+| --- | --- | --- |
+| `backward` 호출 뒤 호출한 쪽의 `dout`이 바뀜 | `dx = dout`은 복사가 아니라 같은 배열에 이름을 하나 더 붙인 것 | `dx = dout.copy()`를 고쳐서 반환 |
+
+**실험** · [experiments/relu_inplace.py](experiments/relu_inplace.py)
+
+![backward 호출 뒤 dout 배열](docs/images/ts_relu_dout.png)
+
+![y = relu(x) + x 에서 dx 비교](docs/images/ts_relu_branch.png)
+
+같은 `dout`이 두 갈래로 흐르는 구조에서는 제자리 수정 방식이 틀린 gradient를 냅니다. 지금 `TwoLayerNet`은 `dout`을 다시 쓰지 않아서 두 방식 모두 loss `0.4561 → 0.0903`, 정확도 97.05%로 같았고, 그래서 테스트로는 잡히지 않았습니다.
+
+<details>
+<summary>단계별 자세한 기록</summary>
 
 | 단계 | 내용 |
 | --- | --- |
@@ -164,30 +192,15 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 | 해결 (PR #73 방식) | `dx = dout.copy()`를 만들고 복사본의 mask 위치를 0으로 바꿔 반환. `ReLU.forward`의 "입력 배열을 직접 수정하지 말 것"과 같은 원칙을 backward에도 적용했다. |
 | 결과 | 호출 뒤 `dout`은 `[3, 5, -2]` 그대로. 전체 테스트 36개 통과, MNIST 결과(97.05%) 동일 |
 
-**관련 실험** ([experiments/relu_inplace.py](experiments/relu_inplace.py))
+</details>
 
-| 실험 목적 | 실행 조건 | 결과 | 해석 |
-| --- | --- | --- | --- |
-| 호출한 쪽의 `dout`이 바뀌는가 | `x = [-1, 2, -3]`로 forward 후 `dout = [3, 5, -2]`로 backward | 제자리 수정: 호출 뒤 `dout = [0, 5, 0]`, `dx is dout` → `True`<br>copy: 호출 뒤 `dout = [3, 5, -2]`, `False` | 제자리 수정 방식은 반환값과 입력이 같은 배열이다. |
-| 같은 `dout`이 두 갈래로 흐르면 dx가 맞는가 | `y = relu(x) + x`, `x = [-1, 2, -3]`, `dout = [1, 1, 1]`, `dx = relu.backward(dout) + dout` | 정답: `[1, 2, 1]`<br>제자리 수정: `[0, 2, 0]` ✗<br>copy: `[1, 2, 1]` ✓ | ReLU가 `dout`을 먼저 0으로 바꿔서, 그대로 더해지는 `x` 갈래의 gradient가 사라졌다. |
-| 지금 모델에서도 결과가 달라지는가 | MNIST baseline (hidden 128, SGD 0.1, batch 128, 10 epochs)을 두 방식으로 각각 학습 | 두 방식 모두 loss `0.4561 → 0.0903`, 정확도 97.05% | 지금 구조에서는 `dout`을 다시 쓰지 않아 결과가 같다. 그래서 테스트로는 잡히지 않았다. |
+### 3.3 수치 미분이 2차원 가중치에서 `IndexError`
 
-### 3.3 softmax max-shift: overflow는 어느 쪽에서 생기나
+교재 4.4.2절 `simpleNet` 예제를 따라 치며 공부하던 중 생긴 오류입니다.
 
-| 단계 | 내용 |
-| --- | --- |
-| 증상 | max-shift가 필요한 이유를 설명할 때 지수 함수가 overflow하는 방향을 헷갈렸다. |
-| 가설 | 큰 음수 쪽에서 overflow가 생긴다고 생각했다. |
-| 확인 | 제공 테스트의 입력 `[1000, 1001, 1002]`에 max-shift를 적용해 지수 함수에 들어가는 값을 확인 |
-| 원인 | overflow는 큰 **양수**에서 생긴다. `exp(1000)`은 `inf`가 된다. |
-| 해결 | 행마다 최댓값을 빼서 `[-2, -1, 0]`으로 만든 뒤 `exp`를 계산. 가장 큰 지수 항이 1이 된다. |
-| 결과 | 분자와 분모에 같은 `exp(−c)`가 곱해지므로 softmax 결과는 그대로이고, overflow 없이 계산된다. |
-
-**관련 실험** (예정)
-
-| 실험 목적 | 실행 조건 | 결과 | 해석 |
-| --- | --- | --- | --- |
-| | | | |
+| 문제 | 원인 | 해결 |
+| --- | --- | --- |
+| `W`로 수치 미분을 하자 `IndexError: index 2 is out of bounds` | 1차원용 `numerical_gradient`를 재사용. 2차원 배열에서 `x[i]`는 원소가 아니라 행을 꺼내므로, 행이 2개뿐인 `W`에서 `x[2]`가 범위를 벗어남 | `np.nditer(multi_index)`로 (행, 열) 칸마다 순회. 역전파 기울기와 차이 `1e-7` 이하 |
 
 ---
 
