@@ -144,65 +144,17 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 | --- | --- | --- |
 | `W`로 수치 미분을 하자 `IndexError: index 2 is out of bounds` | 1차원용 `numerical_gradient`를 재사용. 2차원 배열에서 `x[i]`는 원소가 아니라 행을 꺼내므로, 행이 2개뿐인 `W`에서 `x[2]`가 범위를 벗어남 | `np.nditer(multi_index)`로 (행, 열) 칸마다 순회. 역전파 기울기와 차이 `1e-7` 이하 |
 
----
-
-## 4. AI 활용
-
-**AI는 개념 설명과 오류 해석에 사용했고, 받은 설명은 테스트와 gradient check로 직접 검증했습니다.**
-
-- 사용한 곳: 수식과 shape 설명, NumPy API 확인(`np.clip`, 제자리 갱신), 오류 메시지 해석
-- 검증 방법: 작은 배열 계산, 단위 테스트, gradient check
-- 항목별 기록은 [REPORT.md](REPORT.md) 6절에 있습니다.
-
----
-
-## 5. 코드 없이 답하기
-
-**과제 완료 기준인 "핵심 계산을 코드 없이 설명하기"에 대한 답입니다.**
-
-<details>
-<summary>Affine.forward에서 입력 x를 저장하는 이유는?</summary>
-
-backward에서 `dW = xᵀ @ dout`을 계산하려면 forward 때의 `x`가 필요하기 때문입니다.
-</details>
-
-<details>
-<summary>모든 logits가 같을 때 loss가 ln(10)인 이유는?</summary>
-
-10개 클래스의 확률이 모두 1/10이 되어, 손실이 −log(0.1) = ln(10) ≈ 2.3026이 됩니다.
-</details>
-
-<details>
-<summary>db를 batch 방향으로 합산하는 이유는?</summary>
-
-같은 `b`가 batch의 모든 샘플에 더해졌기 때문입니다. 각 샘플에서 온 gradient를 합쳐야 `b` 하나에 대한 gradient가 됩니다.
-</details>
-
-<details>
-<summary>ReLU backward에서 gradient가 0이 되는 위치는?</summary>
-
-forward 때 입력이 0 이하였던 위치입니다. 그 칸은 출력이 0으로 고정되어 입력을 조금 바꿔도 결과가 변하지 않으므로 국소 미분이 0입니다.
-</details>
-
-<details>
-<summary>SGD가 파라미터를 제자리에서 갱신해야 하는 이유는?</summary>
-
-Affine 레이어가 `params` dict와 같은 배열 객체를 공유하기 때문입니다. 새 배열을 만들어 대입하면 레이어는 예전 배열을 계속 써서 학습이 되지 않습니다.
-</details>
-
----
-
-## 6. 회고
+## 5. 협업방식 및 회고
 
 **각자 구현한 뒤 서로의 PR을 비교해서, 더 나은 쪽을 골라 하나로 합쳤습니다.**
 
-### 6.1 팀 진행 방식
+### 5.1 팀 진행 방식
 
 1. Day별로 교재 해당 장을 먼저 읽고 각자 구현
 2. 단위 테스트, gradient check, `selfcheck`로 각자 검증
 3. 팀원들의 PR을 비교해 장점을 골라 하나의 PR로 합침
 
-### 6.2 개인 회고
+### 5.2 개인 회고
 
 | 팀원 | 설명할 수 있게 된 것 | 아직 어려운 것 | 다시 한다면 |
 | --- | --- | --- | --- |
@@ -212,6 +164,7 @@ Affine 레이어가 `params` dict와 같은 배열 객체를 공유하기 때문
 전문은 [REPORT.md](REPORT.md) 7절에 있습니다.
 
 ---
+## 부록
 
 ### 실행 방법
 
