@@ -21,22 +21,7 @@
 
 미니배치 128장(B = 128), 은닉층 128개(H = 128)로 실제 실행한 shape입니다.
 
-```text
-                         ── Forward ──▶
-
- x_batch          Affine 1          ReLU            Affine 2          SoftmaxWithLoss
-(128, 784) ──▶  x @ W1 + b1  ──▶  max(0, a)  ──▶  h @ W2 + b2  ──▶   softmax → CE
-                 (128, 128)        (128, 128)       logits            loss (scalar)
-                                                   (128, 10)
-
-                         ◀── Backward ──
-
- dW1 (784, 128)          dx (128, 128)     dW2 (128, 10)          dlogits (128, 10)
- db1 (128,)      ◀──     mask 위치 0  ◀──  db2 (10,)        ◀──   (확률 − 정답) / B
-                                           dx (128, 128)
-
- ▶ Update:  W ← W − lr · dW   (모든 파라미터를 제자리에서 갱신)
-```
+![한 미니배치의 학습 흐름: Forward, Loss, Backward, Update](docs/images/training_flow.svg)
 
 한 미니배치는 항상 **Forward → Loss → Backward → Update** 순서로 실행됩니다.
 
