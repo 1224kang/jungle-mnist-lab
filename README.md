@@ -21,7 +21,7 @@
 
 미니배치 128장(B = 128), 은닉층 128개(H = 128)로 실제 실행한 shape입니다.
 
-![한 미니배치의 학습 흐름: Forward, Loss, Backward, Update](docs/images/training_flow.svg)
+![한 미니배치의 학습 흐름: Forward, Loss, Backward, Update](docs/images/training_flow.png)
 
 한 미니배치는 항상 **Forward → Loss → Backward → Update** 순서로 실행됩니다.
 
