@@ -34,21 +34,9 @@
 | SGD | — | `params[key] -= lr * grads[key]` | `src/optimizers.py` |
 | 학습 루프 | Forward → Loss → Backward → Update 연결 | | `src/training.py` |
 
-### 1.3 구현 범위와 진행
-
-| Day | 주제 | 직접 구현한 것 | 주요 검증 |
-| ---: | --- | --- | --- |
-| 1 | Forward, logits, loss | `Affine.forward`, `ReLU.forward`, `SoftmaxWithLoss.forward` | 작은 배열 값, shape, 초기 loss |
-| 2 | Backward와 chain rule | `SoftmaxWithLoss.backward`, `ReLU.backward`, `Affine.backward` | backward 실제 값, gradient check |
-| 3 | SGD와 end-to-end 학습 | `SGD.update`, `train()`의 네 단계 연결 | Synthetic Smoke, 전체 테스트, MNIST baseline 1회 |
-
-`TwoLayerNet`, 데이터 처리, 미니배치, Adam, BatchNorm, Dropout, gradient check, 평가 코드는 과제에서 제공되었습니다.
-
 ---
 
 ## 2. 성능 및 결과
-
-**과제 완료 기준 5가지를 모두 충족했고, MNIST 테스트 정확도는 97.05%입니다.**
 
 ### 2.1 완료 기준
 
@@ -71,11 +59,17 @@
 | 테스트 정확도 | **97.05%** |
 | 실행 시간 | 약 2.1초 (macOS) / 약 41.7초 (Windows) |
 
+![epoch별 평균 학습 loss: 0.4561에서 0.0903으로 감소](docs/images/training_loss.png)
+
+loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마다 조금씩 줄어 10 epoch에 0.0903이 되었습니다.
+
 | | 테스트 이미지 10장 예측 |
 | --- | --- |
 | 정답 | `[7 2 1 0 4 1 4 9 5 9]` |
 | 학습 전 | `[3 2 2 3 2 2 2 2 1 0]` |
 | 학습 후 | `[7 2 1 0 4 1 4 9 6 9]` → 10장 중 9장 정답 (5를 6으로 1장 틀림) |
+
+![테스트 이미지 10장의 학습 전후 예측](docs/images/predictions.png)
 
 자세한 검증 조건은 [REPORT.md](REPORT.md) 3·4절에 있습니다.
 
@@ -246,11 +240,14 @@ mnist-lab-v2/
 │   └── data.py                MNIST 로더 (제공)
 ├── tests/                     단위 테스트, gradient check, 학습 Smoke
 ├── tools/
-│   └── selfcheck.py           Day별 테스트와 확인 질문
+│   ├── selfcheck.py           Day별 테스트와 확인 질문
+│   └── plot_results.py        README 2.2 그래프 다시 만들기
 │
 ├── docs/images/
 │   ├── training_flow.png      README 1.1 학습 흐름 그림
-│   └── training_flow.svg      위 그림의 원본 (수정용)
+│   ├── training_flow.svg      위 그림의 원본 (수정용)
+│   ├── training_loss.png      README 2.2 epoch별 학습 loss 그래프
+│   └── predictions.png        README 2.2 학습 전후 예측 그림
 ├── data/                      MNIST 데이터 저장 위치 (mnist.npz는 commit하지 않음)
 ├── download_mnist.py          MNIST 내려받기
 ├── requirements.txt           필요한 패키지 목록
