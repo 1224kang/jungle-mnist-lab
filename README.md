@@ -185,9 +185,16 @@ def backward(self, dout):
 
 ![backward 호출 뒤 dout 배열](docs/images/ts_relu_dout.png)
 
-![y = relu(x) + x 에서 dx 비교](docs/images/ts_relu_branch.png)
+같은 `dout`을 다시 쓰는 구조 `y = relu(x) + x`에서 확인했습니다. 역전파는 `dx = relu.backward(dout) + dout`이고, 정답은 `[1, 2, 1]`입니다 (`x = [-1, 2, -3]`, `dout = [1, 1, 1]`).
 
-같은 `dout`이 두 갈래로 흐르는 구조에서는 제자리 수정 방식이 틀린 gradient를 냅니다. 지금 `TwoLayerNet`은 `dout`을 다시 쓰지 않아서 두 방식 모두 loss `0.4561 → 0.0903`, 정확도 97.05%로 같았고, 그래서 테스트로는 잡히지 않았습니다.
+| 단계 | 제자리 수정 방식 | copy 방식 |
+| --- | --- | --- |
+| ① `relu.backward(dout)` 반환값 | `[0, 1, 0]` | `[0, 1, 0]` |
+| ① 직후 `dout` 값 | `[0, 1, 0]` ← **바뀜** | `[1, 1, 1]` ← 그대로 |
+| ② `+ dout`에서 읽은 값 | `[0, 1, 0]` | `[1, 1, 1]` |
+| 결과 dx | `[0, 2, 0]` ✗ | `[1, 2, 1]` ✓ |
+
+지금 `TwoLayerNet`은 `dout`을 다시 쓰지 않아서 두 방식 모두 loss `0.4561 → 0.0903`, 정확도 97.05%로 같았고, 그래서 테스트로는 잡히지 않았습니다.
 
 <details>
 <summary>단계별 자세한 기록</summary>
@@ -291,7 +298,7 @@ mnist-lab-v2/
 │   ├── training_flow.svg      위 그림의 원본 (수정용)
 │   ├── training_loss.png      README 2.2 epoch별 학습 loss 그래프
 │   ├── predictions.png        README 2.2 학습 전후 예측 그림
-│   └── ts_*.png               README 3절 실험 그림 4개
+│   └── ts_*.png               README 3절 실험 그림 3개
 ├── data/                      MNIST 데이터 저장 위치 (mnist.npz는 commit하지 않음)
 ├── download_mnist.py          MNIST 내려받기
 ├── requirements.txt           필요한 패키지 목록
