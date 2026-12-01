@@ -238,8 +238,8 @@ def backward(self, dout):
 | 팀원 | 설명할 수 있게 된 것 | 아직 어려운 것 | 다시 한다면 |
 | --- | --- | --- | --- |
 | 강민서 | 미니배치 (B, 784)가 logits (B, 10)으로 바뀌고 손실이 배치 평균으로 모이는 과정 | 정답을 클래스 번호 (B,)와 one-hot (B, 10)으로 받을 때 각각의 구현 | 메서드 구현 전에 호출부를 읽고 인자의 shape과 반환값의 쓰임부터 확인 |
-| 김건희 | Affine 역전파: 상대편 값을 곱하고 `.T`는 shape으로 정해짐 | Softmax + Cross Entropy를 묶으면 왜 (확률 − 정답)이 되는지 직접 유도 | shape부터 적고 시작하기 |
-| 이강현 | 행렬 곱과 Affine forward의 shape, 미분은 "변한 양의 비율" | backward 구현과 gradient check (아직 진행 전) | (작성 예정) |
+| 김건희 | 역전파에서 ReLU가 마스크로 기울기를 걸러내고, Affine이 dW와 dx를 계산하는 흐름을 배열 shape으로 설명 가능 | SGD가 지그재그로 움직이는 이유를 살펴봤고, 모멘텀·AdaGrad·Adam의 동작 원리를 더 공부하고 싶음 | 수치 미분은 데이터와 반복 횟수를 줄여 먼저 실행해 보고, 동작을 확인한 뒤 규모를 늘리겠음 |
+| 이강현 | 행렬 곱과 Affine forward의 shape, 미분은 "변한 양의 비율" | backward 구현과 gradient check | (작성 예정) |
 
 전문은 [REPORT.md](REPORT.md) 7절에 있습니다.
 
