@@ -144,6 +144,43 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 | --- | --- | --- |
 | `backward` 호출 뒤 호출한 쪽의 `dout`이 바뀜 | `dx = dout`은 복사가 아니라 같은 배열에 이름을 하나 더 붙인 것 | `dx = dout.copy()`를 고쳐서 반환 |
 
+**코드 비교** · `src/activations.py`의 `ReLU.backward`
+
+<table>
+<tr>
+<th>문제가 된 코드 (PR #72)</th>
+<th>copy를 쓴 코드 (PR #73 방식, 현재)</th>
+</tr>
+<tr>
+<td>
+
+```python
+def backward(self, dout):
+    dout[self.mask] = 0  # 넘겨받은 dout을 직접 수정
+    dx = dout            # 복사가 아니라 같은 배열
+    return dx
+```
+
+</td>
+<td>
+
+```python
+def backward(self, dout):
+    dx = dout.copy()     # 복사본을 만들고
+    dx[self.mask] = 0    # 복사본만 수정
+    return dx
+```
+
+</td>
+</tr>
+<tr>
+<td>반환값 <code>[0, 5, 0]</code><br>호출 뒤 <code>dout</code>도 <code>[0, 5, 0]</code> ← <b>바뀜</b></td>
+<td>반환값 <code>[0, 5, 0]</code><br>호출 뒤 <code>dout</code>은 <code>[3, 5, -2]</code> ← <b>그대로</b></td>
+</tr>
+</table>
+
+<sub><code>dout = [3, 5, -2]</code>, <code>mask = [True, False, True]</code>일 때</sub>
+
 **실험** · [experiments/relu_inplace.py](experiments/relu_inplace.py)
 
 ![backward 호출 뒤 dout 배열](docs/images/ts_relu_dout.png)
