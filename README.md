@@ -236,7 +236,7 @@ def backward(self, dout):
 | --- | --- | --- | --- |
 | 강민서 | 미니배치 (B, 784)가 logits (B, 10)으로 바뀌고 손실이 배치 평균으로 모이는 과정 | 정답을 클래스 번호 (B,)와 one-hot (B, 10)으로 받을 때 각각의 구현 | 메서드 구현 전에 호출부를 읽고 인자의 shape과 반환값의 쓰임부터 확인 |
 | 김건희 | 역전파에서 ReLU가 마스크로 기울기를 걸러내고, Affine이 dW와 dx를 계산하는 흐름을 배열 shape으로 설명 가능 | SGD가 지그재그로 움직이는 이유를 살펴봤고, 모멘텀·AdaGrad·Adam의 동작 원리를 더 공부하고 싶음 | 수치 미분은 데이터와 반복 횟수를 줄여 먼저 실행해 보고, 동작을 확인한 뒤 규모를 늘리겠음 |
-| 이강현 | 행렬 곱과 Affine forward의 shape, 미분은 "변한 양의 비율" | backward 구현과 gradient check | (작성 예정) |
+| 이강현 | 행렬 곱과 Affine forward의 shape, 미분은 "변한 양의 비율" | backward 구현과 gradient check | 식 계산에 시간을 많이 소모 해서 아쉬움. 책은 개념으로만 공부할예정 구현위주로 할것 |
 
 전문은 [REPORT.md](REPORT.md) 7절에 있습니다.
 
