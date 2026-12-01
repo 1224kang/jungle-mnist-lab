@@ -220,8 +220,6 @@ def backward(self, dout):
 | --- | --- | --- |
 | `W`로 수치 미분을 하자 `IndexError: index 2 is out of bounds` | 1차원용 `numerical_gradient`를 재사용. 2차원 배열에서 `x[i]`는 원소가 아니라 행을 꺼내므로, 행이 2개뿐인 `W`에서 `x[2]`가 범위를 벗어남 | `np.nditer(multi_index)`로 (행, 열) 칸마다 순회. 역전파 기울기와 차이 `1e-7` 이하 |
 
-![W[idx]와 nditer가 고르는 칸 비교](docs/images/ts_numgrad_index.png)
-
 수치 미분은 가중치를 한 칸씩 살짝 바꿔 보는 방법입니다. 2차원 배열에서 번호 하나로 고르면(`W[0]`) 칸이 아니라 행 전체가 나오고, 행은 2개뿐이라 `W[2]`에서 에러가 났습니다. `np.nditer`는 (행, 열) 번호를 차례로 돌려줘서 6칸을 하나씩 바꿔 볼 수 있습니다.
 
 ---
@@ -302,7 +300,7 @@ mnist-lab-v2/
 │   ├── training_flow.svg      위 그림의 원본 (수정용)
 │   ├── training_loss.png      README 2.2 epoch별 학습 loss 그래프
 │   ├── predictions.png        README 2.2 학습 전후 예측 그림
-│   └── ts_*.png               README 3절 그림 4개
+│   └── ts_*.png               README 3절 그림 3개
 ├── data/                      MNIST 데이터 저장 위치 (mnist.npz는 commit하지 않음)
 ├── download_mnist.py          MNIST 내려받기
 ├── requirements.txt           필요한 패키지 목록
