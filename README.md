@@ -84,6 +84,8 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 
 ## 3. 트러블슈팅 및 관련 실험
 
+---
+
 ### 3.1 gradient check가 `3.21e-05`로 실패
 
 | 문제 | 원인 | 해결 |
@@ -139,6 +141,8 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 </details>
 
 <br/>
+
+---
 
 ### 3.2 ReLU backward가 넘겨받은 `dout`을 직접 고침
 
@@ -201,6 +205,8 @@ def backward(self, dout):
 </details>
 
 <br/>
+
+---
 
 ### 3.3 수치 미분이 2차원 가중치에서 `IndexError`
 
