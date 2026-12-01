@@ -60,11 +60,11 @@ loss
 
 | 검증 | 실행 조건 | 결과 | 무엇을 확인했는가 |
 | --- | --- | --- | --- |
-| 작은 배열 단위 테스트 | 각 함수 |  | 값과 shape |
-| 초기 loss | `ln(10)`과 비교 |  | 출력층 forward |
-| gradient check | 최대 상대 오차 |  | backward 수학적 일치 |
-| 학습 Smoke | 인공 데이터 |  ->  | 네 단계 연결과 parameter 변화 |
-| 전체 테스트 | `pytest tests/ -v` |  | 전체 불변조건 |
+| 작은 배열 단위 테스트 | Affine·ReLU·SoftmaxWithLoss | Day 1 테스트 13개 통과 | 손계산 값과 순전파 결과가 일치하고 배열 shape이 맞는지 확인했다. |
+| 초기 loss | 학습 전 모델에 MNIST 훈련 이미지 128장 입력 | `2.4359`, 균등 확률의 이론값 `ln(10) ≈ 2.3026` | 초기 모델의 교차 엔트로피를 계산하고 균등 확률일 때의 손실과 비교했다. |
+| gradient check | MNIST 훈련 이미지 8장, 파라미터 배열마다 6곳 검사 | 통과, 출력된 최대 상대 오차 `0.00e+00` (허용 오차 `1e-6`) | 역전파로 계산한 gradient를 수치 미분과 비교했다. |
+| 학습 Smoke | 인공 데이터 1,000개, Adam(`lr=0.001`), 5 epochs, batch size 128 | `1.650 → 0.007`, `all parameters changed: True` | 평균 학습 손실이 줄었고 모든 파라미터 배열에서 값의 변화가 있었다. |
+| 전체 테스트 | `python tools/selfcheck.py --all` | 36개 통과, 순전파 shape 확인 | 레이어, gradient check, SGD, 학습 루프가 제공된 테스트를 통과했다. |
 
 인공 데이터 정확도 검사는 학습 연결을 확인하는 테스트일 뿐 MNIST 성능 목표가 아닙니다.
 
