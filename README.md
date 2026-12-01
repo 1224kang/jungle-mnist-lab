@@ -4,6 +4,7 @@
 
 딥러닝 프레임워크 없이 NumPy만으로 2층 신경망의 forward·backward를 직접 구현하고, MNIST 손글씨 숫자를 학습시킨 과제입니다.
 
+<br/>
 
 ## 1. 목표
 
@@ -21,6 +22,8 @@
 - Backward는 Forward 때 저장한 값(Affine의 `x`, ReLU의 `mask`, Softmax의 확률)이 있어야 시작할 수 있습니다.
 - Update는 Backward가 채운 `grads`를 사용합니다.
 
+<br/>
+
 ### 1.2 레이어별 수식과 코드
 
 | 레이어 | Forward | Backward | 파일 |
@@ -30,6 +33,8 @@
 | SoftmaxWithLoss | 행별 max를 뺀 softmax → `−mean(log(clip(p_정답, 1e-7, 1)))` | `(확률 − 정답 one-hot) / B` | `src/losses.py` |
 | SGD | — | `params[key] -= lr * grads[key]` | `src/optimizers.py` |
 | 학습 루프 | Forward → Loss → Backward → Update 연결 | | `src/training.py` |
+
+<br/>
 
 ---
 
@@ -72,6 +77,8 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 
 ---
 
+<br/>
+
 ## 3. 트러블슈팅 및 관련 실험
 
 ### 3.1 gradient check가 `3.21e-05`로 실패
@@ -106,6 +113,8 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 
 </details>
 
+<br/>
+
 ### 3.2 ReLU backward가 넘겨받은 `dout`을 직접 고침
 
 테스트는 통과했지만, 두 PR(#72, #73)을 비교하다가 발견한 잠재적인 버그입니다.
@@ -136,6 +145,8 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 
 </details>
 
+<br/>
+
 ### 3.3 수치 미분이 2차원 가중치에서 `IndexError`
 
 교재 4.4.2절 `simpleNet` 예제를 따라 치며 공부하던 중 생긴 오류입니다.
@@ -144,17 +155,23 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 | --- | --- | --- |
 | `W`로 수치 미분을 하자 `IndexError: index 2 is out of bounds` | 1차원용 `numerical_gradient`를 재사용. 2차원 배열에서 `x[i]`는 원소가 아니라 행을 꺼내므로, 행이 2개뿐인 `W`에서 `x[2]`가 범위를 벗어남 | `np.nditer(multi_index)`로 (행, 열) 칸마다 순회. 역전파 기울기와 차이 `1e-7` 이하 |
 
-## 5. 협업방식 및 회고
+---
+
+<br/>
+
+## 4. 협업방식 및 회고
 
 **각자 구현한 뒤 서로의 PR을 비교해서, 더 나은 쪽을 골라 하나로 합쳤습니다.**
 
-### 5.1 팀 진행 방식
+### 4.1 팀 진행 방식
 
 1. Day별로 교재 해당 장을 먼저 읽고 각자 구현
 2. 단위 테스트, gradient check, `selfcheck`로 각자 검증
 3. 팀원들의 PR을 비교해 장점을 골라 하나의 PR로 합침
 
-### 5.2 개인 회고
+<br/>
+
+### 4.2 개인 회고
 
 | 팀원 | 설명할 수 있게 된 것 | 아직 어려운 것 | 다시 한다면 |
 | --- | --- | --- | --- |
