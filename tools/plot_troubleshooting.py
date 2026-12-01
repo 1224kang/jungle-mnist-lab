@@ -1,13 +1,12 @@
 """README 3절(트러블슈팅 및 관련 실험)의 그림을 다시 만든다.
 
 프로젝트 루트에서 실행: python tools/plot_troubleshooting.py
-(macOS의 AppleGothic 글꼴을 사용한다.)
+(macOS의 Apple SD Gothic Neo 글꼴을 사용한다.)
 
 만드는 그림
   docs/images/ts_gradcheck_positions.png  3.1 하한 방식별, 검사한 위치마다의 상대 오차
   docs/images/ts_gradcheck_samples.png    3.1 샘플별 정답 확률 p와 어긋남 1e-7/p
   docs/images/ts_relu_dout.png            3.2 backward 호출 뒤 dout 배열
-  docs/images/ts_relu_branch.png          3.2 y = relu(x) + x 에서 dx 비교
 """
 import sys
 
@@ -26,8 +25,8 @@ from activations import ReLU
 from losses import SoftmaxWithLoss
 from network import TwoLayerNet
 
-fm.fontManager.addfont("/System/Library/Fonts/Supplemental/AppleGothic.ttf")
-plt.rcParams.update({"font.family": "AppleGothic", "axes.unicode_minus": False, "mathtext.fontset": "dejavusans"})
+fm.fontManager.addfont("/System/Library/Fonts/AppleSDGothicNeo.ttc")  # AppleGothic은 [ ]가 〔 〕처럼 보임
+plt.rcParams.update({"font.family": "Apple SD Gothic Neo", "axes.unicode_minus": False, "mathtext.fontset": "dejavusans"})
 
 INK, MUTED, GRID, EDGE = "#0f172a", "#64748b", "#e2e8f0", "#cbd5e1"
 BLUE, ORANGE, GRAY, RED = "#2563eb", "#ea580c", "#94a3b8", "#dc2626"
@@ -187,30 +186,3 @@ ax.set_title("relu.backward(dout) 호출 뒤, 넘겨준 dout 배열", loc="left"
 fig.tight_layout()
 save(fig, "ts_relu_dout.png")
 
-correct = (x3 > 0).astype(float) + 1.0
-dx = {}
-for name, cls in [("inplace", InPlaceReLU), ("copy", ReLU)]:
-    relu = cls()
-    relu.forward(x3)
-    d = np.ones(3)
-    dx[name] = relu.backward(d) + d
-print("[3.2] y = relu(x) + x 의 dx:", correct, dx)
-
-fig, ax = plt.subplots(figsize=(9, 3.8))
-w = 0.26
-idx = np.arange(3)
-series = [("정답", correct, GRAY), ("제자리 수정", dx["inplace"], ORANGE), ("copy", dx["copy"], BLUE)]
-for k, (name, vals, color) in enumerate(series):
-    pos = idx + (k - 1) * w
-    ax.bar(pos, vals, width=w - 0.02, color=color, label=name, zorder=3)
-    for xp, v in zip(pos, vals):
-        ax.text(xp, v + 0.05, f"{v:g}", ha="center", va="bottom", fontsize=11, color=INK)
-ax.set_xticks(idx)
-ax.set_xticklabels([f"x = {v:g}" for v in x3], fontsize=12, color=INK)
-ax.set_ylim(0, 2.5)
-ax.set_ylabel("dx", color=MUTED)
-ax.legend(frameon=False, ncol=3, loc="upper left", fontsize=11)
-ax.set_title("y = relu(x) + x 에서 dx: 제자리 수정만 x ≤ 0 칸이 0으로 사라짐", loc="left", fontsize=13, color=INK, pad=10)
-style(ax)
-fig.tight_layout()
-save(fig, "ts_relu_branch.png")

@@ -88,7 +88,18 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 
 | 문제 | 원인 | 해결 |
 | --- | --- | --- |
-| 최대 상대 오차 `3.21e-05`, 허용 오차 `1e-6` 초과 | 순전파는 `−log(p + 1e-7)`, 역전파는 `−log(p)`를 미분한 식이라 서로 어긋남 | `np.clip(p, 1e-7, 1)`로 하한을 두는 방식을 변경하면서 `−log(p)`를 미분한 식으로 통일. `p ≥ 1e-7`이면 값을 바꾸지 않아 두 식이 일치 |
+| 최대 상대 오차 `3.21e-05`, 허용 오차 `1e-6` 초과 | log(0)을 막으려고 순전파에서 확률에 `1e-7`을 더해 `−log(p + 1e-7)`이 됨. 역전파는 `−log(p)`를 미분한 식이라 서로 어긋남 | 순전파를 역전파와 같은 `−log(p)`로 맞춤. log(0) 방지는 `+1e-7` 대신 `np.clip(p, 1e-7, 1)`로 함 |
+
+**하한을 두는 건 같은데, 왜 `+1e-7`이 아니라 `np.clip`인가**
+
+`np.clip`은 값을 정해진 범위 안으로 잘라 주는 함수입니다. `np.clip(p, 1e-7, 1)`은 `p`가 `1e-7`보다 작을 때만 `1e-7`로 올리고, 범위 안에 있는 값은 그대로 둡니다.
+
+| 확률 p | `p + 1e-7` | `np.clip(p, 1e-7, 1)` |
+| --- | --- | --- |
+| 0 | 1e-7 | 1e-7 |
+| 0.003 | 0.0030001 ← **바뀜** | 0.003 ← **그대로** |
+
+두 방식 모두 log(0)은 막지만, `+1e-7`은 모든 확률을 조금씩 바꿉니다. `clip`은 평소 확률을 바꾸지 않아서 순전파가 역전파와 같은 `−log(p)`가 됩니다.
 
 **실험** · [experiments/gradient_check_eps.py](experiments/gradient_check_eps.py)
 
@@ -98,7 +109,14 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 
 ![정답 확률과 어긋남](docs/images/ts_gradcheck_samples.png)
 
-어긋남은 약 `1e-7 / p(정답 확률)`라서, 정답 확률이 0.003 정도로 작은 샘플에서 가장 컸습니다.
+`1e-7`은 아주 작은 값인데 왜 허용 오차를 넘었을까요? `1e-7`을 더해서 생기는 어긋남은 대략 `1e-7 ÷ 정답 확률`이라서, 정답 확률이 작을수록 커집니다.
+
+| 정답 확률 p | 어긋남 | 그래프 위치 |
+| --- | --- | --- |
+| 0.0941 | 1.1e-06 (허용 오차와 비슷) | 오른쪽 아래 |
+| 0.0029 | 3.5e-05 (허용 오차의 약 35배) | 왼쪽 위 |
+
+학습 전 모델은 정답을 거의 맞히지 못해서 정답 확률이 0.003 정도로 작은 샘플이 섞여 있었고, 이 샘플들 때문에 대부분의 위치에서 허용 오차를 넘었습니다.
 
 하한이 아예 없으면: logits `[800, 0]`에서 정답 확률이 `0.0`이 되어 손실이 `inf`가 됩니다. `clip`을 쓰면 `16.1181`입니다.
 
@@ -126,13 +144,57 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 | --- | --- | --- |
 | `backward` 호출 뒤 호출한 쪽의 `dout`이 바뀜 | `dx = dout`은 복사가 아니라 같은 배열에 이름을 하나 더 붙인 것 | `dx = dout.copy()`를 고쳐서 반환 |
 
+**코드 비교** · `src/activations.py`의 `ReLU.backward`
+
+<table>
+<tr>
+<th>문제가 된 코드 (PR #72)</th>
+<th>copy를 쓴 코드 (PR #73 방식, 현재)</th>
+</tr>
+<tr>
+<td>
+
+```python
+def backward(self, dout):
+    dout[self.mask] = 0  # 넘겨받은 dout을 직접 수정
+    dx = dout            # 복사가 아니라 같은 배열
+    return dx
+```
+
+</td>
+<td>
+
+```python
+def backward(self, dout):
+    dx = dout.copy()     # 복사본을 만들고
+    dx[self.mask] = 0    # 복사본만 수정
+    return dx
+```
+
+</td>
+</tr>
+<tr>
+<td>반환값 <code>[0, 5, 0]</code><br>호출 뒤 <code>dout</code>도 <code>[0, 5, 0]</code> ← <b>바뀜</b></td>
+<td>반환값 <code>[0, 5, 0]</code><br>호출 뒤 <code>dout</code>은 <code>[3, 5, -2]</code> ← <b>그대로</b></td>
+</tr>
+</table>
+
+<sub><code>dout = [3, 5, -2]</code>, <code>mask = [True, False, True]</code>일 때</sub>
+
 **실험** · [experiments/relu_inplace.py](experiments/relu_inplace.py)
 
 ![backward 호출 뒤 dout 배열](docs/images/ts_relu_dout.png)
 
-![y = relu(x) + x 에서 dx 비교](docs/images/ts_relu_branch.png)
+같은 `dout`을 다시 쓰는 구조 `y = relu(x) + x`에서 확인했습니다. 역전파는 `dx = relu.backward(dout) + dout`이고, 정답은 `[1, 2, 1]`입니다 (`x = [-1, 2, -3]`, `dout = [1, 1, 1]`).
 
-같은 `dout`이 두 갈래로 흐르는 구조에서는 제자리 수정 방식이 틀린 gradient를 냅니다. 지금 `TwoLayerNet`은 `dout`을 다시 쓰지 않아서 두 방식 모두 loss `0.4561 → 0.0903`, 정확도 97.05%로 같았고, 그래서 테스트로는 잡히지 않았습니다.
+| 단계 | 제자리 수정 방식 | copy 방식 |
+| --- | --- | --- |
+| ① `relu.backward(dout)` 반환값 | `[0, 1, 0]` | `[0, 1, 0]` |
+| ① 직후 `dout` 값 | `[0, 1, 0]` ← **바뀜** | `[1, 1, 1]` ← 그대로 |
+| ② `+ dout`에서 읽은 값 | `[0, 1, 0]` | `[1, 1, 1]` |
+| 결과 dx | `[0, 2, 0]` ✗ | `[1, 2, 1]` ✓ |
+
+지금 `TwoLayerNet`은 `dout`을 다시 쓰지 않아서 두 방식 모두 loss `0.4561 → 0.0903`, 정확도 97.05%로 같았고, 그래서 테스트로는 잡히지 않았습니다.
 
 <details>
 <summary>단계별 자세한 기록</summary>
@@ -157,6 +219,8 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 | 문제 | 원인 | 해결 |
 | --- | --- | --- |
 | `W`로 수치 미분을 하자 `IndexError: index 2 is out of bounds` | 1차원용 `numerical_gradient`를 재사용. 2차원 배열에서 `x[i]`는 원소가 아니라 행을 꺼내므로, 행이 2개뿐인 `W`에서 `x[2]`가 범위를 벗어남 | `np.nditer(multi_index)`로 (행, 열) 칸마다 순회. 역전파 기울기와 차이 `1e-7` 이하 |
+
+수치 미분은 가중치를 한 칸씩 살짝 바꿔 보는 방법입니다. 2차원 배열에서 번호 하나로 고르면(`W[0]`) 칸이 아니라 행 전체가 나오고, 행은 2개뿐이라 `W[2]`에서 에러가 났습니다. `np.nditer`는 (행, 열) 번호를 차례로 돌려줘서 6칸을 하나씩 바꿔 볼 수 있습니다.
 
 ---
 
@@ -236,7 +300,7 @@ mnist-lab-v2/
 │   ├── training_flow.svg      위 그림의 원본 (수정용)
 │   ├── training_loss.png      README 2.2 epoch별 학습 loss 그래프
 │   ├── predictions.png        README 2.2 학습 전후 예측 그림
-│   └── ts_*.png               README 3절 실험 그림 4개
+│   └── ts_*.png               README 3절 그림 3개
 ├── data/                      MNIST 데이터 저장 위치 (mnist.npz는 commit하지 않음)
 ├── download_mnist.py          MNIST 내려받기
 ├── requirements.txt           필요한 패키지 목록
