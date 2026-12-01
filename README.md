@@ -30,6 +30,7 @@ mnist-lab-v2/
 ├── REPORT.md                  구현 판단, 검증 결과, 오류 해결, AI 사용 기록, 회고
 ├── LEARNING_LOG_minseo.md     강민서의 Day 1~3 학습 로그
 ├── LEARNING_LOG_GEONHUI.md    김건희의 Day 1~3 학습 로그
+├── LEARNING_LOG_GangHyun.md   이강현의 Day 1~3 학습 로그
 ├── mnist_lab.ipynb            Day별 단계 실행 결과 (노트북)
 │
 ├── src/
@@ -249,6 +250,7 @@ Affine 레이어가 `params` dict와 같은 배열 객체를 공유하기 때문
    - PR #73에서: `ReLU.backward`의 `dout` 복사, 코드 스타일
    - PR #72에서: 과제 범위에 집중한 파일 구성
    - 두 PR 모두에서: 학습 로그와 REPORT의 개인 기록
+   - PR #76에서: 이강현의 학습 로그
 
 ### 6.2 개인 회고
 
@@ -256,5 +258,6 @@ Affine 레이어가 `params` dict와 같은 배열 객체를 공유하기 때문
 | --- | --- | --- | --- |
 | 강민서 | 미니배치 (B, 784)가 logits (B, 10)으로 바뀌고 손실이 배치 평균으로 모이는 과정 | 정답을 클래스 번호 (B,)와 one-hot (B, 10)으로 받을 때 각각의 구현 | 메서드 구현 전에 호출부를 읽고 인자의 shape과 반환값의 쓰임부터 확인 |
 | 김건희 | Affine 역전파: 상대편 값을 곱하고 `.T`는 shape으로 정해짐 | Softmax + Cross Entropy를 묶으면 왜 (확률 − 정답)이 되는지 직접 유도 | shape부터 적고 시작하기 |
+| 이강현 | 행렬 곱과 Affine forward의 shape, 미분은 "변한 양의 비율" | backward 구현과 gradient check (아직 진행 전) | (작성 예정) |
 
 전문은 [REPORT.md](REPORT.md) 7절에 있습니다.
