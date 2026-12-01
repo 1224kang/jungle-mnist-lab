@@ -98,22 +98,26 @@ loss는 첫 epoch에서 가장 크게 줄고(0.4561 → 0.2478), 이후 epoch마
 | 어떤 샘플에서 어긋남이 큰가 | 같은 입력의 샘플 8개에서 정답 확률 `p`와 어긋남 비율 `1 − p / (p + 1e-7)` 계산 | `p = 0.0029` → `3.5e-05`<br>`p = 0.0032` → `3.2e-05`<br>`p = 0.0941` → `1.1e-06` | 어긋남은 약 `1e-7 / p`라서 정답 확률이 작은 샘플일수록 커진다. 학습 전 모델이라 `p`가 0.003 정도인 샘플이 있었고, 여기서 허용 오차 `1e-6`을 넘었다. |
 | 하한이 아예 없으면 어떻게 되는가 | logits `[800, 0]`, 정답이 두 번째 클래스 | `p = 0.0` → `−log(p) = inf`<br>`clip` 사용 시 `16.1181` | `exp(−800)`은 float64에서 0이 되어 손실이 `inf`가 된다. 그래서 하한은 필요하고, 그 방법으로 평소 값을 바꾸지 않는 `clip`이 맞다. |
 
-### 3.2 ReLU backward: `dout`을 제자리에서 고칠까, 복사할까
+### 3.2 ReLU backward: 넘겨받은 `dout`을 직접 고친 문제
+
+테스트와 학습 결과에는 문제가 드러나지 않았지만, 두 사람의 PR(#72, #73)을 비교하다가 발견한 잠재적인 버그입니다.
 
 | 단계 | 내용 |
 | --- | --- |
-| 증상 | 두 사람의 PR(#72, #73)을 비교하니 테스트는 둘 다 통과하는데 `ReLU.backward` 구현이 달랐다. |
-| 가설 | 반환값이 같아도, 넘겨받은 `dout`을 직접 고치면 호출한 쪽의 배열이 바뀐다. |
-| 확인 | `dout = [3, 5, -2]`, mask `[True, False, True]`로 두 방식의 호출 전후 값을 비교 |
-| 원인 | 제자리 수정 방식(`dout[mask] = 0; dx = dout`)은 `dx`와 `dout`이 같은 배열이라, 호출 뒤 `dout`도 `[0, 5, 0]`으로 바뀐다. |
-| 해결 | `dx = dout.copy()`를 고쳐서 반환하는 방식(PR #73)으로 통일 |
-| 결과 | 호출 뒤 `dout`은 `[3, 5, -2]` 그대로, 전체 테스트 36개 통과, MNIST 결과 동일 |
+| 내 코드 (PR #72) | `dout[self.mask] = 0` 후 `dx = dout`을 반환 |
+| 문제점 | `dx = dout`은 배열을 복사하지 않고 같은 배열에 이름을 하나 더 붙일 뿐이다. 그래서 `backward`가 **호출한 쪽이 가진 `dout`까지 바꿔 버린다.** `dout = [3, 5, -2]`, mask `[True, False, True]`이면 반환값은 `[0, 5, 0]`이고, 호출 뒤 `dout`도 `[0, 5, 0]`이 된다. |
+| 언제 틀린 값이 되나 | 같은 `dout`을 `backward` 뒤에 다시 쓰는 경우. 예를 들어 하나의 출력이 두 갈래로 쓰이는 구조(`y = relu(x) + x`)에서는 같은 `dout`이 두 갈래로 흘러가야 하는데, ReLU가 먼저 `dout`을 고쳐서 다른 갈래가 틀린 gradient를 받는다. |
+| 테스트가 통과한 이유 | 지금 `TwoLayerNet`에서 ReLU가 받는 `dout`은 바로 뒤 `Affine.backward`가 `np.dot`으로 새로 만든 배열이고, 이 배열을 다시 쓰는 곳이 없다. 그래서 지금 구조에서는 결과가 같다. |
+| 해결 (PR #73 방식) | `dx = dout.copy()`를 만들고 복사본의 mask 위치를 0으로 바꿔 반환. `ReLU.forward`의 "입력 배열을 직접 수정하지 말 것"과 같은 원칙을 backward에도 적용했다. |
+| 결과 | 호출 뒤 `dout`은 `[3, 5, -2]` 그대로. 전체 테스트 36개 통과, MNIST 결과(97.05%) 동일 |
 
-**관련 실험** (예정)
+**관련 실험** ([experiments/relu_inplace.py](experiments/relu_inplace.py))
 
 | 실험 목적 | 실행 조건 | 결과 | 해석 |
 | --- | --- | --- | --- |
-| | | | |
+| 호출한 쪽의 `dout`이 바뀌는가 | `x = [-1, 2, -3]`로 forward 후 `dout = [3, 5, -2]`로 backward | 제자리 수정: 호출 뒤 `dout = [0, 5, 0]`, `dx is dout` → `True`<br>copy: 호출 뒤 `dout = [3, 5, -2]`, `False` | 제자리 수정 방식은 반환값과 입력이 같은 배열이다. |
+| 같은 `dout`이 두 갈래로 흐르면 dx가 맞는가 | `y = relu(x) + x`, `x = [-1, 2, -3]`, `dout = [1, 1, 1]`, `dx = relu.backward(dout) + dout` | 정답: `[1, 2, 1]`<br>제자리 수정: `[0, 2, 0]` ✗<br>copy: `[1, 2, 1]` ✓ | ReLU가 `dout`을 먼저 0으로 바꿔서, 그대로 더해지는 `x` 갈래의 gradient가 사라졌다. |
+| 지금 모델에서도 결과가 달라지는가 | MNIST baseline (hidden 128, SGD 0.1, batch 128, 10 epochs)을 두 방식으로 각각 학습 | 두 방식 모두 loss `0.4561 → 0.0903`, 정확도 97.05% | 지금 구조에서는 `dout`을 다시 쓰지 않아 결과가 같다. 그래서 테스트로는 잡히지 않았다. |
 
 ### 3.3 softmax max-shift: overflow는 어느 쪽에서 생기나
 
@@ -245,7 +249,8 @@ mnist-lab-v2/
 │   ├── selfcheck.py           Day별 테스트와 확인 질문
 │   └── plot_results.py        README 2.2 그래프 다시 만들기
 ├── experiments/
-│   └── gradient_check_eps.py  README 3.1 관련 실험 (log 하한 방식 비교)
+│   ├── gradient_check_eps.py  README 3.1 관련 실험 (log 하한 방식 비교)
+│   └── relu_inplace.py        README 3.2 관련 실험 (ReLU dout 제자리 수정 vs copy)
 │
 ├── docs/images/
 │   ├── training_flow.png      README 1.1 학습 흐름 그림
